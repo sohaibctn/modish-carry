@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout — Modish Carry{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:48px 40px 80px">
+  <div class="steps" style="margin-bottom:44px">
+    <div class="step"><div class="step__num active">1</div><span class="step__label active">Shipping</span></div>
+    <div class="step__sep"></div>
+    <div class="step"><div class="step__num">2</div><span class="step__label">Payment</span></div>
+    <div class="step__sep"></div>
+    <div class="step"><div class="step__num">3</div><span class="step__label">Confirm</span></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 360px;gap:52px;align-items:start">
+    <!-- Shipping form -->
+    <div>
+      <h2 style="font-family:var(--serif);font-size:28px;font-weight:400;margin-bottom:32px">Shipping Information</h2>
+      <form method="post" id="checkout-form">
+        {% csrf_token %}
+        <div class="mc-form-grid">
+          <div class="mc-field mc-form-full">
+            <label class="mc-label">Full Name *</label>
+            <input class="mc-input" type="text" name="full_name" value="{{ form_data.full_name|default:'' }}" required>
+            {% if errors.full_name %}<p class="mc-error">{{ errors.full_name }}</p>{% endif %}
+          </div>
+          <div class="mc-field">
+            <label class="mc-label">Email *</label>
+            <input class="mc-input" type="email" name="email" value="{{ form_data.email|default:user.email }}" required>
+            {% if errors.email %}<p class="mc-error">{{ errors.email }}</p>{% endif %}
+          </div>
+          <div class="mc-field">
+            <label class="mc-label">Phone</label>
+            <input class="mc-input" type="tel" name="phone" value="{{ form_data.phone|default:'' }}" placeholder="+1 555 000 0000">
+          </div>
+          <div class="mc-field mc-form-full">
+            <label class="mc-label">Address Line 1 *</label>
+            <input class="mc-input" type="text" name="address_line1" value="{{ form_data.address_line1|default:'' }}" required>
+            {% if errors.address_line1 %}<p class="mc-error">{{ errors.address_line1 }}</p>{% endif %}
+          </div>
+          <div class="mc-field mc-form-full">
+            <label class="mc-label">Address Line 2</label>
+            <input class="mc-input" type="text" name="address_line2" value="{{ form_data.address_line2|default:'' }}" placeholder="Apt, suite, etc.">
+          </div>
+          <div class="mc-field">
+            <label class="mc-label">City *</label>
+            <input class="mc-input" type="text" name="city" value="{{ form_data.city|default:'' }}" required>
+            {% if errors.city %}<p class="mc-error">{{ errors.city }}</p>{% endif %}
+          </div>
+          <div class="mc-field">
+            <label class="mc-label">State / County</label>
+            <input class="mc-input" type="text" name="state" value="{{ form_data.state|default:'' }}">
+          </div>
+          <div class="mc-field">
+            <label class="mc-label">Postcode *</label>
+            <input class="mc-input" type="text" name="postcode" value="{{ form_data.postcode|default:'' }}" required>
+            {% if errors.postcode %}<p class="mc-error">{{ errors.postcode }}</p>{% endif %}
+          </div>
+          <div class="mc-field">
+            <label class="mc-label">Country</label>
+            <select class="mc-select" name="country">
+              {% for code, name in countries %}
+                <option value="{{ code }}" {% if form_data.country == code %}selected{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mc-field mc-form-full">
+            <label class="mc-label">Coupon Code</label>
+            <div style="display:flex;gap:10px">
+              <input class="mc-input" type="text" name="coupon_code" value="{{ form_data.coupon_code|default:'' }}" placeholder="e.g. MC10" style="max-width:200px">
+              <span style="font-size:12px;color:var(--taupe);align-self:center">Try: MC10, WELCOME20</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--lg" style="margin-top:32px;min-width:220px">
+          Continue to Payment →
+        </button>
+      </form>
+    </div>
+
+    <!-- Order summary -->
+    <div class="order-panel">
+      <h3 style="font-family:var(--serif);font-size:20px;font-weight:400;margin-bottom:20px">Order Summary</h3>
+      {% for item in items %}
+      <div style="display:flex;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--ivory3)">
+        <div style="width:52px;height:52px;background:{{ item.variant.product.bg_color }};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ item.variant.product.icon_color }}" stroke-width="1"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:500">{{ item.variant.product.name }}</div>
+          <div style="font-size:11px;color:var(--taupe)">{{ item.variant.color }} × {{ item.quantity }}</div>
+        </div>
+        <div style="font-family:var(--serif);font-size:15px">${{ item.line_total }}</div>
+      </div>
+      {% endfor %}
+      <div class="order-panel__row" style="margin-top:10px"><span>Subtotal</span><span>${{ subtotal }}</span></div>
+      <div class="order-panel__row"><span>Shipping</span><span>{% if shipping == 0 %}Free{% else %}${{ shipping }}{% endif %}</span></div>
+      <div class="order-panel__row"><span>Tax (8%)</span><span>${{ tax }}</span></div>
+      <div class="order-panel__total" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--ivory3)">
+        <span>Total</span><span>${{ total }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

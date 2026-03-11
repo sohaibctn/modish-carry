@@ -1,0 +1,84 @@
+{% load static %}
+<div class="product-card">
+  <div class="product-card__img-wrap">
+    <a href="{{ product.get_absolute_url }}">
+      <div class="product-card__placeholder animate-fade-up" style="background:{{ product.bg_color }}">
+        <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="{{ product.icon_color }}" stroke-width="0.8">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <span style="font-family:var(--serif);font-size:13px;color:{{ product.icon_color }};letter-spacing:0.05em;opacity:0.7">{{ product.name }}</span>
+      </div>
+    </a>
+
+    {% if product.badge %}
+      <div class="product-card__badge">
+        <span class="badge badge--{% if product.badge == 'Sale' %}red{% elif product.badge == 'Limited' %}warn{% elif product.badge == 'New' %}dark{% else %}gold{% endif %}">
+          {{ product.badge }}
+        </span>
+      </div>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'wishlist:toggle' product.slug %}" style="position:absolute;top:14px;right:14px">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="product-card__wish" title="Save to wishlist">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--obsidian)" stroke-width="1.5">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+      </button>
+    </form>
+    {% endif %}
+
+    <div class="product-card__quick-add">
+      {% with variant=product.default_variant %}
+        {% if variant %}
+          <button onclick="addToCart('{{ variant.id }}')" class="btn btn--primary btn--sm btn--full">Add to Bag</button>
+        {% else %}
+          <a href="{{ product.get_absolute_url }}" class="btn btn--secondary btn--sm btn--full">Select Options</a>
+        {% endif %}
+      {% endwith %}
+    </div>
+  </div>
+
+  <div class="product-card__info">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div>
+        <a href="{{ product.get_absolute_url }}" style="text-decoration:none">
+          <div class="product-card__name">{{ product.name }}</div>
+        </a>
+        <div class="product-card__meta">{{ product.category.name }}</div>
+      </div>
+      <div style="text-align:right;white-space:nowrap">
+        {% if product.is_on_sale %}
+          <span class="product-card__price product-card__price-sale">${{ product.base_price }}</span>
+          <span class="product-card__price-old">${{ product.compare_at_price }}</span>
+        {% else %}
+          <span class="product-card__price">${{ product.display_price }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if product.avg_rating > 0 %}
+    <div class="product-card__stars">
+      <span class="stars">
+        {% for i in "12345" %}
+          <svg class="star {% if forloop.counter <= product.avg_rating %}star--filled{% else %}star--empty{% endif %}" viewBox="0 0 24 24"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+        {% endfor %}
+      </span>
+      <span style="font-size:11px;color:var(--taupe)">({{ product.review_count }})</span>
+    </div>
+    {% endif %}
+
+    {% if product.colors.all %}
+    <div class="product-card__swatches">
+      {% for color in product.colors.all %}
+        <div class="swatch {% if color.is_default %}swatch--active{% endif %}"
+             style="background:{{ color.hex_value }}" title="{{ color.name }}"></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>

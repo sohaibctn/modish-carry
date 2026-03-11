@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In — Modish Carry{% endblock %}
+
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+  <div style="width:100%;max-width:440px">
+    <div style="text-align:center;margin-bottom:40px">
+      <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">Welcome Back</p>
+      <h1 style="font-size:36px">Sign In</h1>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert--error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" style="display:flex;flex-direction:column;gap:16px">
+      {% csrf_token %}
+      <div class="mc-field">
+        <label class="mc-label">Email</label>
+        {{ form.username }}
+        {% if form.username.errors %}<p class="mc-error">{{ form.username.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Password</label>
+        {{ form.password }}
+        {% if form.password.errors %}<p class="mc-error">{{ form.password.errors.0 }}</p>{% endif %}
+      </div>
+      <button type="submit" class="btn btn--primary btn--full" style="margin-top:8px">Sign In</button>
+    </form>
+
+    <div class="divider" style="margin:24px 0"></div>
+    <p style="text-align:center;font-size:13px;color:var(--taupe)">
+      Don't have an account? <a href="{% url 'auth:register' %}" style="color:var(--obsidian);font-weight:500">Create one</a>
+    </p>
+
+    <div style="margin-top:32px;padding:20px;background:var(--ivory2);font-size:12px;color:var(--taupe)">
+      <p><strong>Demo credentials:</strong></p>
+      <p>Admin: admin@modishcarry.com / admin123</p>
+      <p>User: user@modishcarry.com / user1234</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

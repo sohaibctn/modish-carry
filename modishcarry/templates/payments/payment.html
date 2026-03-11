@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Payment — Modish Carry{% endblock %}
+{% block content %}
+<div class="container" style="padding:48px 40px 80px;max-width:700px">
+  <div class="steps" style="margin-bottom:44px">
+    <div class="step"><div class="step__num done">✓</div><span class="step__label">Shipping</span></div>
+    <div class="step__sep"></div>
+    <div class="step"><div class="step__num active">2</div><span class="step__label active">Payment</span></div>
+    <div class="step__sep"></div>
+    <div class="step"><div class="step__num">3</div><span class="step__label">Confirm</span></div>
+  </div>
+
+  <h2 style="font-family:var(--serif);font-size:28px;font-weight:400;margin-bottom:8px">Payment</h2>
+  <p style="color:var(--taupe);margin-bottom:32px">Order total: <strong style="font-family:var(--serif);font-size:20px">${{ order.total }}</strong></p>
+
+  <div style="padding:28px;background:var(--ivory2);margin-bottom:28px">
+    <h4 style="font-size:13px;font-weight:500;margin-bottom:16px;text-transform:uppercase;letter-spacing:0.1em">Shipping to</h4>
+    <p style="font-size:13px;color:var(--taupe)">
+      {{ order.shipping_name }}<br>
+      {{ order.shipping_line1 }}{% if order.shipping_line2 %}, {{ order.shipping_line2 }}{% endif %}<br>
+      {{ order.shipping_city }}, {{ order.shipping_postcode }} {{ order.shipping_country }}
+    </p>
+  </div>
+
+  <!-- Demo payment form — replace with Stripe Elements in production -->
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="payment_intent_id" value="pi_demo_{{ order.pk }}">
+    <input type="hidden" name="last4" value="4242">
+
+    <div style="padding:24px;border:1px solid var(--silk);margin-bottom:20px">
+      <p class="mc-label" style="margin-bottom:12px">Card Details</p>
+      <div class="mc-form-grid">
+        <div class="mc-field mc-form-full">
+          <label class="mc-label">Card Number</label>
+          <input class="mc-input" type="text" placeholder="4242 4242 4242 4242" value="4242 4242 4242 4242" readonly style="background:var(--ivory2);color:var(--taupe)">
+          <p class="mc-hint">Demo mode — no real charge</p>
+        </div>
+        <div class="mc-field">
+          <label class="mc-label">Expiry</label>
+          <input class="mc-input" type="text" placeholder="MM / YY" value="12 / 28" readonly style="background:var(--ivory2);color:var(--taupe)">
+        </div>
+        <div class="mc-field">
+          <label class="mc-label">CVC</label>
+          <input class="mc-input" type="text" placeholder="•••" value="123" readonly style="background:var(--ivory2);color:var(--taupe)">
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn--gold btn--lg btn--full">
+      Pay ${{ order.total }} →
+    </button>
+    <p style="font-size:11px;color:var(--taupe);text-align:center;margin-top:12px">🔒 Secured by Stripe · No real payment in demo</p>
+  </form>
+</div>
+{% endblock %}

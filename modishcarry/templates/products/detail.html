@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ product.name }} — Modish Carry{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:60px 40px">
+  <p style="font-size:12px;color:var(--taupe);margin-bottom:32px">
+    <a href="/" style="color:var(--taupe);text-decoration:none">Home</a> /
+    <a href="{% url 'products:category' product.category.slug %}" style="color:var(--taupe);text-decoration:none">{{ product.category.name }}</a> /
+    {{ product.name }}
+  </p>
+
+  <div class="detail-grid">
+    <!-- Left: Image -->
+    <div class="detail-img">
+      <div class="detail-placeholder animate-fade-up" style="background:{{ product.bg_color }};border:1px solid var(--ivory3)">
+        <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="{{ product.icon_color }}" stroke-width="0.6">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <span style="font-family:var(--serif);font-size:16px;color:{{ product.icon_color }};letter-spacing:0.06em">{{ product.name }}</span>
+        {% if product.badge %}
+          <span class="badge badge--gold" style="margin-top:8px">{{ product.badge }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right: Info -->
+    <div>
+      <p style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">{{ product.category.name }}</p>
+      <h1 style="font-family:var(--serif);font-size:clamp(28px,4vw,44px);font-weight:400;margin-bottom:16px">{{ product.name }}</h1>
+
+      {% if product.avg_rating > 0 %}
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+        <span class="stars">
+          {% for i in "12345" %}
+            <svg class="star {% if forloop.counter <= product.avg_rating %}star--filled{% else %}star--empty{% endif %}" viewBox="0 0 24 24" style="width:15px;height:15px"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+          {% endfor %}
+        </span>
+        <span style="font-size:13px;color:var(--taupe)">{{ product.avg_rating }} · {{ product.review_count }} review{{ product.review_count|pluralize }}</span>
+      </div>
+      {% endif %}
+
+      <div style="margin-bottom:24px">
+        {% if product.is_on_sale %}
+          <span style="font-family:var(--serif);font-size:32px;color:var(--error)">${{ product.base_price }}</span>
+          <span style="font-size:18px;text-decoration:line-through;color:var(--mist);margin-left:10px">${{ product.compare_at_price }}</span>
+        {% else %}
+          <span style="font-family:var(--serif);font-size:32px">${{ product.display_price }}</span>
+        {% endif %}
+      </div>
+
+      <p style="color:var(--taupe);line-height:1.9;margin-bottom:28px">{{ product.short_description }}</p>
+
+      <!-- Color selector -->
+      {% if colors %}
+      <div style="margin-bottom:24px">
+        <p class="mc-label">Colour — <span id="selected-color">{{ colors.0.name }}</span></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+          {% for color in colors %}
+            <div class="swatch {% if color.is_default %}swatch--active{% endif %}"
+                 style="background:{{ color.hex_value }};width:28px;height:28px"
+                 title="{{ color.name }}"
+                 onclick="selectColor(this, '{{ color.name }}', '{{ color.id }}')"></div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Variant selector -->
+      {% if variants %}
+      <div style="margin-bottom:24px">
+        <label class="mc-label" for="variant-select">Select Option</label>
+        <select class="mc-select" id="variant-select" style="max-width:300px" onchange="selectedVariantId=this.value">
+          {% for v in variants %}
+            <option value="{{ v.id }}"
+              {% if not v.stock.quantity_available %}disabled{% endif %}>
+              {{ v.color }}{% if v.size %} / {{ v.size }}{% endif %}
+              {% if v.additional_price > 0 %} (+${{ v.additional_price }}){% endif %}
+              {% if not v.stock.quantity_available %} — Out of Stock{% elif v.stock.is_low %} — Low Stock{% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <!-- Quantity -->
+      <div style="margin-bottom:28px">
+        <p class="mc-label">Quantity</p>
+        <div class="qty-stepper">
+          <button type="button" onclick="changeQty(-1)">−</button>
+          <span id="qty-display">1</span>
+          <button type="button" onclick="changeQty(1)">+</button>
+        </div>
+      </div>
+
+      <!-- Add to bag -->
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px">
+        <button onclick="addToCartFromDetail()" class="btn btn--primary btn--lg" style="flex:1;min-width:200px">Add to Bag</button>
+        {% if user.is_authenticated %}
+        <form method="post" action="{% url 'wishlist:toggle' product.slug %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit" class="btn btn--secondary" title="{% if in_wishlist %}Remove from wishlist{% else %}Save to wishlist{% endif %}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="{% if in_wishlist %}var(--gold){% else %}none{% endif %}" stroke="currentColor" stroke-width="1.5">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+
+      <!-- Trust badges -->
+      <div style="display:flex;gap:20px;flex-wrap:wrap;padding:20px 0;border-top:1px solid var(--ivory3);border-bottom:1px solid var(--ivory3);margin-bottom:28px">
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--taupe);text-transform:uppercase;letter-spacing:0.08em">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Authentic
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--taupe);text-transform:uppercase;letter-spacing:0.08em">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          Free returns
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--taupe);text-transform:uppercase;letter-spacing:0.08em">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/></svg>
+          Dust bag included
+        </div>
+      </div>
+
+      <!-- Tabs: Details / Material / Reviews -->
+      <div class="detail-tabs">
+        <div class="tab-nav">
+          <button class="tab-btn active" onclick="switchTab(this,'tab-details')">Details</button>
+          <button class="tab-btn" onclick="switchTab(this,'tab-material')">Material & Care</button>
+          <button class="tab-btn" onclick="switchTab(this,'tab-reviews')">Reviews ({{ product.review_count }})</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-details">
+          <p style="color:var(--taupe);line-height:2">{{ product.full_description }}</p>
+          {% if product.dimensions %}
+            <p style="margin-top:16px;font-size:13px"><strong>Dimensions:</strong> {{ product.dimensions }}</p>
+          {% endif %}
+          {% if product.strap %}
+            <p style="margin-top:8px;font-size:13px"><strong>Strap:</strong> {{ product.strap }}</p>
+          {% endif %}
+        </div>
+
+        <div class="tab-panel" id="tab-material">
+          {% if product.material %}
+            <p style="margin-bottom:12px;font-size:13px"><strong>Material:</strong> {{ product.material }}</p>
+          {% endif %}
+          {% if product.care_instructions %}
+            <p style="color:var(--taupe);line-height:2;font-size:13px">{{ product.care_instructions }}</p>
+          {% endif %}
+        </div>
+
+        <div class="tab-panel" id="tab-reviews">
+          {% if reviews %}
+            <div style="display:flex;flex-direction:column;gap:24px;margin-bottom:32px">
+            {% for review in reviews %}
+              <div style="padding:20px 0;border-bottom:1px solid var(--ivory3)">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+                  <div>
+                    <span style="font-weight:500;font-size:14px">{{ review.author_name }}</span>
+                    {% if review.location %}
+                      <span style="font-size:11px;color:var(--taupe);margin-left:8px">{{ review.location }}</span>
+                    {% endif %}
+                    {% if review.verified %}
+                      <span class="badge badge--green" style="margin-left:8px">Verified</span>
+                    {% endif %}
+                  </div>
+                  <span class="stars">
+                    {% for i in "12345" %}
+                      <svg class="star {% if forloop.counter <= review.rating %}star--filled{% else %}star--empty{% endif %}" viewBox="0 0 24 24" style="width:12px;height:12px"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+                    {% endfor %}
+                  </span>
+                </div>
+                <p style="font-size:13px;color:var(--taupe);line-height:1.8">{{ review.body }}</p>
+              </div>
+            {% endfor %}
+            </div>
+          {% else %}
+            <p style="color:var(--taupe);margin-bottom:24px">No reviews yet — be the first.</p>
+          {% endif %}
+
+          {% if user.is_authenticated %}
+          <form method="post" action="{% url 'reviews:add' product.slug %}" style="margin-top:20px">
+            {% csrf_token %}
+            <h4 style="font-family:var(--serif);margin-bottom:16px">Write a Review</h4>
+            <div class="mc-field" style="margin-bottom:14px">
+              <label class="mc-label">Rating</label>
+              <select name="rating" class="mc-select" style="max-width:200px">
+                <option value="5">★★★★★ Excellent</option>
+                <option value="4">★★★★☆ Good</option>
+                <option value="3">★★★☆☆ Average</option>
+                <option value="2">★★☆☆☆ Poor</option>
+                <option value="1">★☆☆☆☆ Terrible</option>
+              </select>
+            </div>
+            <div class="mc-field" style="margin-bottom:14px">
+              <label class="mc-label">Your Review</label>
+              <textarea name="body" class="mc-input" rows="4" placeholder="Share your experience…" required></textarea>
+            </div>
+            <button type="submit" class="btn btn--primary">Submit Review</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related products -->
+  {% if related %}
+  <div style="margin-top:80px;padding-top:60px;border-top:1px solid var(--ivory3)">
+    <h2 style="font-family:var(--serif);font-size:32px;font-weight:400;margin-bottom:36px;text-align:center">You May Also Love</h2>
+    <div class="products-grid">
+      {% for p in related %}
+        {% include "partials/product_card.html" with product=p %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let qty = 1;
+let selectedVariantId = "{{ variants.0.id|default:'' }}";
+
+function changeQty(delta) {
+  qty = Math.max(1, Math.min(10, qty + delta));
+  document.getElementById('qty-display').textContent = qty;
+}
+
+function selectColor(el, name, id) {
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('swatch--active'));
+  el.classList.add('swatch--active');
+  document.getElementById('selected-color').textContent = name;
+}
+
+function switchTab(btn, id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+function addToCartFromDetail() {
+  const variantSelect = document.getElementById('variant-select');
+  const vid = variantSelect ? variantSelect.value : selectedVariantId;
+  if (!vid) { alert('Please select an option.'); return; }
+  addToCart(vid, qty);
+}
+</script>
+{% endblock %}

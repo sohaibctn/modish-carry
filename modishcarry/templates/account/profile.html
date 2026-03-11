@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile — Modish Carry{% endblock %}
+{% block content %}
+<div class="page-header"><p class="eyebrow">Account</p><h1>Edit Profile</h1></div>
+<div class="container-sm" style="padding-bottom:80px">
+  <form method="post" style="display:flex;flex-direction:column;gap:18px">
+    {% csrf_token %}
+    <div class="mc-form-grid">
+      <div class="mc-field">
+        <label class="mc-label">First Name</label>
+        <input class="mc-input" name="first_name" value="{{ user.first_name }}">
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Last Name</label>
+        <input class="mc-input" name="last_name" value="{{ user.last_name }}">
+      </div>
+    </div>
+    <div class="mc-field">
+      <label class="mc-label">Email</label>
+      <input class="mc-input" value="{{ user.email }}" disabled style="background:var(--ivory2)">
+      <p class="mc-hint">Email cannot be changed</p>
+    </div>
+    <div class="mc-field">
+      <label class="mc-label">Phone</label>
+      <input class="mc-input" name="phone" value="{{ profile.phone }}">
+    </div>
+    <div class="mc-field">
+      <label class="mc-label">Preferred Currency</label>
+      <select class="mc-select" name="currency" style="max-width:200px">
+        <option value="USD" {% if profile.preferred_currency == 'USD' %}selected{% endif %}>USD</option>
+        <option value="GBP" {% if profile.preferred_currency == 'GBP' %}selected{% endif %}>GBP</option>
+        <option value="EUR" {% if profile.preferred_currency == 'EUR' %}selected{% endif %}>EUR</option>
+      </select>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <input type="checkbox" name="marketing" id="marketing" {% if profile.marketing_opt_in %}checked{% endif %} style="accent-color:var(--gold)">
+      <label for="marketing" style="font-size:13px;color:var(--taupe)">Receive emails about new arrivals and exclusive offers</label>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px">
+      <button type="submit" class="btn btn--primary">Save Changes</button>
+      <a href="{% url 'users:dashboard' %}" class="btn btn--ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

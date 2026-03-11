@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}My Account — Modish Carry{% endblock %}
+{% block content %}
+<div class="page-header"><p class="eyebrow">Account</p><h1>Welcome, {{ user.first_name|default:user.email }}</h1></div>
+<div class="container" style="padding-bottom:80px">
+  <div class="account-layout">
+    <!-- Sidebar -->
+    <div class="account-sidebar card card--padded">
+      <a href="{% url 'users:dashboard' %}" class="active">Dashboard</a>
+      <a href="{% url 'orders:list' %}">My Orders</a>
+      <a href="{% url 'wishlist:list' %}">Wishlist</a>
+      <a href="{% url 'users:addresses' %}">Addresses</a>
+      <a href="{% url 'users:profile' %}">Profile</a>
+      {% if user.is_staff %}<a href="{% url 'admin_panel:dashboard' %}" style="color:var(--gold)">Admin Panel</a>{% endif %}
+      <a href="{% url 'auth:logout' %}">Sign Out</a>
+    </div>
+
+    <!-- Main -->
+    <div>
+      <!-- Stats -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:36px">
+        <div class="stat-card">
+          <div class="stat-card__num">{{ order_count }}</div>
+          <div class="stat-card__label">Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__num" style="font-size:28px">${{ total_spent|floatformat:0 }}</div>
+          <div class="stat-card__label">Total Spent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__num">{{ wishlist_count }}</div>
+          <div class="stat-card__label">Saved Pieces</div>
+        </div>
+      </div>
+
+      <!-- Recent orders -->
+      <h3 style="font-family:var(--serif);font-size:22px;font-weight:400;margin-bottom:20px">Recent Orders</h3>
+      {% if recent_orders %}
+        <table class="mc-table">
+          <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th><th></th></tr></thead>
+          <tbody>
+            {% for order in recent_orders %}
+            <tr>
+              <td style="font-family:var(--serif)">{{ order.order_number }}</td>
+              <td style="color:var(--taupe)">{{ order.created_at|date:"d M Y" }}</td>
+              <td><span class="badge badge--{% if order.status == 'DELIVERED' %}green{% elif order.status == 'CANCELLED' %}red{% else %}mist{% endif %}">{{ order.get_status_display }}</span></td>
+              <td style="font-family:var(--serif)">${{ order.total }}</td>
+              <td><a href="{% url 'orders:detail' order.pk %}" class="btn btn--ghost btn--sm">View</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div style="margin-top:16px"><a href="{% url 'orders:list' %}" class="btn btn--secondary btn--sm">All Orders</a></div>
+      {% else %}
+        <div style="padding:36px;text-align:center;background:var(--ivory2)">
+          <p style="color:var(--taupe);margin-bottom:16px">No orders yet.</p>
+          <a href="{% url 'products:list' %}" class="btn btn--primary btn--sm">Shop Now</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

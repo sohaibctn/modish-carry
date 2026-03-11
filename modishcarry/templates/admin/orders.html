@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Orders — Admin{% endblock %}
+{% block content %}
+<div class="page-header"><p class="eyebrow">Admin</p><h1>Orders</h1></div>
+<div class="container" style="padding-bottom:60px">
+  <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+    <a href="{% url 'admin_panel:dashboard' %}" class="btn btn--ghost btn--sm">← Dashboard</a>
+    {% for val, label in statuses %}
+      <a href="?status={{ val }}" class="btn btn--sm {% if status == val %}btn--primary{% else %}btn--ghost{% endif %}">{{ label }}</a>
+    {% endfor %}
+    <a href="{% url 'admin_panel:orders' %}" class="btn btn--sm {% if not status %}btn--primary{% else %}btn--ghost{% endif %}">All</a>
+  </div>
+  <table class="mc-table">
+    <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th>Update</th></tr></thead>
+    <tbody>
+      {% for order in orders %}
+      <tr>
+        <td style="font-family:var(--serif)"><a href="{% url 'orders:detail' order.pk %}" style="color:var(--obsidian);text-decoration:none">{{ order.order_number }}</a></td>
+        <td><div>{{ order.shipping_name }}</div><div style="font-size:11px;color:var(--taupe)">{{ order.shipping_email }}</div></td>
+        <td style="color:var(--taupe)">{{ order.created_at|date:"d M Y" }}</td>
+        <td style="font-family:var(--serif)">${{ order.total }}</td>
+        <td><span class="badge badge--{% if order.status == 'DELIVERED' %}green{% elif order.status == 'CANCELLED' %}red{% elif order.status == 'SHIPPED' %}dark{% else %}mist{% endif %}">{{ order.get_status_display }}</span></td>
+        <td>
+          <form method="post" action="{% url 'admin_panel:order_status' order.pk %}" style="display:flex;gap:6px">
+            {% csrf_token %}
+            <select name="status" class="mc-select" style="font-size:11px;padding:5px 8px;width:auto">
+              {% for val, label in statuses %}
+                <option value="{{ val }}" {% if order.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn--primary btn--sm">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

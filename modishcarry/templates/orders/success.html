@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed — Modish Carry{% endblock %}
+{% block content %}
+<div style="min-height:75vh;display:flex;align-items:center;justify-content:center;padding:60px 20px">
+  <div style="text-align:center;max-width:540px">
+    <div style="width:72px;height:72px;border-radius:50%;background:#EBF5F0;display:flex;align-items:center;justify-content:center;margin:0 auto 28px">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">Order Placed</p>
+    <h1 style="font-family:var(--serif);font-size:40px;font-weight:400;margin-bottom:16px">Thank You!</h1>
+
+    {% if order %}
+      <p style="color:var(--taupe);line-height:1.9;margin-bottom:8px">
+        Your order <strong>{{ order.order_number }}</strong> has been confirmed.
+      </p>
+      <p style="color:var(--taupe);line-height:1.9;margin-bottom:36px">
+        A confirmation email will be sent to <strong>{{ order.shipping_email }}</strong>.
+      </p>
+      <div style="background:var(--ivory2);padding:24px;margin-bottom:36px;text-align:left">
+        <h4 style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:16px">Order Summary</h4>
+        {% for item in order.items.all %}
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--taupe);margin-bottom:8px">
+            <span>{{ item.name_snapshot }} {% if item.color_snapshot %}({{ item.color_snapshot }}){% endif %} × {{ item.quantity }}</span>
+            <span>${{ item.line_total }}</span>
+          </div>
+        {% endfor %}
+        <div class="divider"></div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--serif);font-size:18px">
+          <span>Total</span><span>${{ order.total }}</span>
+        </div>
+      </div>
+    {% else %}
+      <p style="color:var(--taupe);margin-bottom:36px">Your order has been placed successfully.</p>
+    {% endif %}
+
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <a href="{% url 'orders:list' %}" class="btn btn--primary">View My Orders</a>
+      <a href="{% url 'products:list' %}" class="btn btn--secondary">Continue Shopping</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

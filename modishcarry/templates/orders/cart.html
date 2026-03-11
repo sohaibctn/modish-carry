@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Your Bag — Modish Carry{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <p class="eyebrow">Shopping</p>
+  <h1>Your Bag</h1>
+</div>
+
+<div class="container" style="padding-bottom:80px">
+  {% if items %}
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:48px;align-items:start">
+    <!-- Items -->
+    <div>
+      <table class="mc-table">
+        <thead>
+          <tr>
+            <th colspan="2">Product</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td style="width:90px">
+              <div class="cart-item-img" style="background:{{ item.variant.product.bg_color }}">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="{{ item.variant.product.icon_color }}" stroke-width="1"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </div>
+            </td>
+            <td>
+              <a href="{{ item.variant.product.get_absolute_url }}" style="font-family:var(--serif);font-size:16px;color:var(--obsidian);text-decoration:none;display:block;margin-bottom:4px">{{ item.variant.product.name }}</a>
+              {% if item.variant.color %}
+                <span style="font-size:12px;color:var(--taupe)">{{ item.variant.color }}</span>
+              {% endif %}
+              <div style="font-size:12px;color:var(--taupe)">${{ item.unit_price }}</div>
+            </td>
+            <td>
+              <div class="qty-stepper" style="border:1px solid var(--silk)">
+                <button onclick="updateCart({{ item.id }}, {{ item.quantity|add:'-1' }})" style="padding:7px 12px;background:none;border:none;cursor:pointer;color:var(--taupe)">−</button>
+                <span style="padding:7px 14px;border-left:1px solid var(--silk);border-right:1px solid var(--silk);min-width:40px;text-align:center">{{ item.quantity }}</span>
+                <button onclick="updateCart({{ item.id }}, {{ item.quantity|add:'1' }})" style="padding:7px 12px;background:none;border:none;cursor:pointer;color:var(--taupe)">+</button>
+              </div>
+            </td>
+            <td style="font-family:var(--serif);font-size:17px">${{ item.line_total }}</td>
+            <td>
+              <a href="{% url 'orders:remove' item.id %}" style="color:var(--mist);text-decoration:none;font-size:18px" onclick="return confirm('Remove this item?')">×</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Summary -->
+    <div class="order-panel">
+      <h3 style="font-family:var(--serif);font-size:22px;font-weight:400;margin-bottom:24px">Order Summary</h3>
+      <div class="order-panel__row">
+        <span>Subtotal</span>
+        <span>${{ cart.subtotal }}</span>
+      </div>
+      <div class="order-panel__row">
+        <span>Shipping</span>
+        <span>{% if cart.subtotal >= 300 %}Free{% else %}$12.00{% endif %}</span>
+      </div>
+      <div class="divider"></div>
+      <div class="order-panel__total">
+        <span>Total</span>
+        <span>${{ cart.subtotal }}</span>
+      </div>
+      <p style="font-size:11px;color:var(--taupe);margin-top:8px">Tax calculated at checkout</p>
+      <div style="margin-top:20px">
+        {% if user.is_authenticated %}
+          <a href="{% url 'checkout:checkout' %}" class="btn btn--primary btn--full">Proceed to Checkout</a>
+        {% else %}
+          <a href="{% url 'auth:login' %}?next={% url 'checkout:checkout' %}" class="btn btn--primary btn--full">Sign In to Checkout</a>
+        {% endif %}
+      </div>
+      <p style="font-size:11px;color:var(--taupe);text-align:center;margin-top:14px">🔒 Secure checkout</p>
+    </div>
+  </div>
+  {% else %}
+    <div style="text-align:center;padding:80px 20px">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--mist)" stroke-width="1" style="margin-bottom:20px"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <h2 style="font-family:var(--serif);font-weight:400;margin-bottom:12px">Your bag is empty</h2>
+      <p style="color:var(--taupe);margin-bottom:28px">Add some beautiful pieces to get started.</p>
+      <a href="{% url 'products:list' %}" class="btn btn--primary">Shop the Collection</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateCart(itemId, qty) {
+  fetch('/cart/update/', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json','X-CSRFToken': getCsrf()},
+    body: JSON.stringify({item_id: itemId, quantity: qty})
+  }).then(() => location.reload());
+}
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — Modish Carry{% endblock %}
+
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+  <div style="width:100%;max-width:440px">
+    <div style="text-align:center;margin-bottom:40px">
+      <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">Join Modish Carry</p>
+      <h1 style="font-size:36px">Create Account</h1>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert--error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" style="display:flex;flex-direction:column;gap:16px">
+      {% csrf_token %}
+      <div class="mc-form-grid">
+        <div class="mc-field">
+          <label class="mc-label">First Name</label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<p class="mc-error">{{ form.first_name.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="mc-field">
+          <label class="mc-label">Last Name</label>
+          {{ form.last_name }}
+          {% if form.last_name.errors %}<p class="mc-error">{{ form.last_name.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Email</label>
+        {{ form.email }}
+        {% if form.email.errors %}<p class="mc-error">{{ form.email.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Password</label>
+        {{ form.password1 }}
+        {% if form.password1.errors %}<p class="mc-error">{{ form.password1.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Confirm Password</label>
+        {{ form.password2 }}
+        {% if form.password2.errors %}<p class="mc-error">{{ form.password2.errors.0 }}</p>{% endif %}
+      </div>
+      <button type="submit" class="btn btn--primary btn--full" style="margin-top:8px">Create Account</button>
+    </form>
+
+    <div class="divider" style="margin:24px 0"></div>
+    <p style="text-align:center;font-size:13px;color:var(--taupe)">
+      Already have an account? <a href="{% url 'auth:login' %}" style="color:var(--obsidian);font-weight:500">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Inventory — Admin{% endblock %}
+{% block content %}
+<div class="page-header"><p class="eyebrow">Admin</p><h1>Inventory</h1></div>
+<div class="container" style="padding-bottom:60px">
+  <a href="{% url 'admin_panel:dashboard' %}" class="btn btn--ghost btn--sm" style="margin-bottom:16px">← Dashboard</a>
+  <table class="mc-table">
+    <thead><tr><th>Product</th><th>Variant</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for stock in stocks %}
+      <tr>
+        <td style="font-weight:500">{{ stock.variant.product.name }}</td>
+        <td style="color:var(--taupe)">{{ stock.variant.color }}</td>
+        <td>{{ stock.quantity_on_hand }}</td>
+        <td>{{ stock.quantity_reserved }}</td>
+        <td style="font-weight:500">{{ stock.quantity_available }}</td>
+        <td>
+          {% if stock.is_out %}<span class="badge badge--red">Out of Stock</span>
+          {% elif stock.is_low %}<span class="badge badge--warn">Low Stock</span>
+          {% else %}<span class="badge badge--green">In Stock</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

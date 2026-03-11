@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_number }} — Modish Carry{% endblock %}
+{% block content %}
+<div class="container" style="padding:48px 40px 80px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;flex-wrap:wrap;gap:16px">
+    <div>
+      <a href="{% url 'orders:list' %}" style="font-size:12px;color:var(--taupe);text-decoration:none">← Back to Orders</a>
+      <h1 style="font-family:var(--serif);font-size:32px;font-weight:400;margin-top:8px">{{ order.order_number }}</h1>
+      <p style="color:var(--taupe);margin-top:4px">Placed {{ order.created_at|date:"d F Y" }}</p>
+    </div>
+    <span class="badge badge--{% if order.status == 'DELIVERED' %}green{% elif order.status == 'CANCELLED' %}red{% elif order.status == 'SHIPPED' %}dark{% else %}mist{% endif %}" style="font-size:13px;padding:8px 18px">{{ order.get_status_display }}</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 320px;gap:36px;align-items:start">
+    <div>
+      <h3 style="font-size:13px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:16px">Items</h3>
+      <table class="mc-table" style="margin-bottom:32px">
+        <thead><tr><th>Product</th><th>Qty</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for item in order.items.all %}
+          <tr>
+            <td>
+              <div style="font-weight:500">{{ item.name_snapshot }}</div>
+              {% if item.color_snapshot %}<div style="font-size:12px;color:var(--taupe)">{{ item.color_snapshot }}</div>{% endif %}
+              <div style="font-size:12px;color:var(--taupe)">${{ item.unit_price }} each</div>
+            </td>
+            <td>{{ item.quantity }}</td>
+            <td style="font-family:var(--serif)">${{ item.line_total }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if order.tracking_number %}
+      <div style="padding:16px;background:var(--ivory2)">
+        <p style="font-size:12px;color:var(--taupe)">Tracking: <strong>{{ order.tracking_number }}</strong> via {{ order.carrier }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div>
+      <div style="padding:24px;background:var(--ivory2);margin-bottom:20px">
+        <h4 style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px">Shipping Address</h4>
+        <p style="font-size:13px;color:var(--taupe);line-height:1.8">
+          {{ order.shipping_name }}<br>
+          {{ order.shipping_line1 }}{% if order.shipping_line2 %}<br>{{ order.shipping_line2 }}{% endif %}<br>
+          {{ order.shipping_city }}, {{ order.shipping_postcode }}<br>{{ order.shipping_country }}
+        </p>
+      </div>
+      <div style="padding:24px;background:var(--ivory2)">
+        <h4 style="font-size:12px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px">Order Total</h4>
+        <div class="order-panel__row"><span>Subtotal</span><span>${{ order.subtotal }}</span></div>
+        {% if order.discount > 0 %}<div class="order-panel__row"><span>Discount</span><span style="color:var(--success)">-${{ order.discount }}</span></div>{% endif %}
+        <div class="order-panel__row"><span>Shipping</span><span>{% if order.shipping_cost == 0 %}Free{% else %}${{ order.shipping_cost }}{% endif %}</span></div>
+        <div class="order-panel__row"><span>Tax</span><span>${{ order.tax }}</span></div>
+        <div class="order-panel__total" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--ivory3)">
+          <span>Total</span><span>${{ order.total }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

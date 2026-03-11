@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ active_cat.name|default:"All Products" }} — Modish Carry{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <p class="eyebrow">{{ active_cat.name|default:"The Collection" }}</p>
+  <h1>{{ active_cat.name|default:"All Products" }}</h1>
+  {% if active_cat.description %}
+    <p>{{ active_cat.description }}</p>
+  {% endif %}
+</div>
+
+<div class="container" style="padding-bottom:80px">
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <div class="filter-tabs">
+      <a href="{% url 'products:list' %}{% if q %}?q={{ q }}{% endif %}"
+         class="filter-tab {% if not active_cat %}active{% endif %}">All</a>
+      {% for cat in categories %}
+        <a href="{% url 'products:category' cat.slug %}"
+           class="filter-tab {% if active_cat.slug == cat.slug %}active{% endif %}">{{ cat.name }}</a>
+      {% endfor %}
+    </div>
+    <div class="filter-sort">
+      <span style="font-size:11px;color:var(--taupe);text-transform:uppercase;letter-spacing:0.08em">Sort:</span>
+      <select class="mc-select" style="width:auto;font-size:12px;padding:8px 12px" onchange="window.location=this.value">
+        <option value="?sort=featured{% if active_cat %}&category={{ active_cat.slug }}{% endif %}" {% if sort == 'featured' %}selected{% endif %}>Featured</option>
+        <option value="?sort=newest{% if active_cat %}&category={{ active_cat.slug }}{% endif %}"  {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+        <option value="?sort=price_asc{% if active_cat %}&category={{ active_cat.slug }}{% endif %}" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+        <option value="?sort=price_desc{% if active_cat %}&category={{ active_cat.slug }}{% endif %}" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        <option value="?sort=name{% if active_cat %}&category={{ active_cat.slug }}{% endif %}" {% if sort == 'name' %}selected{% endif %}>Name A–Z</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <form method="get" style="margin-bottom:28px;display:flex;gap:10px;max-width:480px">
+    {% if active_cat %}<input type="hidden" name="category" value="{{ active_cat.slug }}">{% endif %}
+    <input class="mc-input" type="search" name="q" value="{{ q }}" placeholder="Search bags, materials…" style="flex:1">
+    <button type="submit" class="btn btn--primary btn--sm">Search</button>
+    {% if q %}<a href="{% url 'products:list' %}" class="btn btn--ghost btn--sm">Clear</a>{% endif %}
+  </form>
+
+  <!-- Products grid -->
+  {% if products %}
+    <p style="font-size:12px;color:var(--taupe);margin-bottom:20px">
+      {{ products.paginator.count }} piece{{ products.paginator.count|pluralize }} found
+    </p>
+    <div class="products-grid">
+      {% for product in products %}
+        {% include "partials/product_card.html" with product=product %}
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if products.has_other_pages %}
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:56px">
+      {% if products.has_previous %}
+        <a href="?page={{ products.previous_page_number }}&sort={{ sort }}{% if q %}&q={{ q }}{% endif %}{% if active_cat %}&category={{ active_cat.slug }}{% endif %}" class="btn btn--ghost btn--sm">← Prev</a>
+      {% endif %}
+      {% for num in products.paginator.page_range %}
+        {% if products.number == num %}
+          <span class="btn btn--primary btn--sm">{{ num }}</span>
+        {% else %}
+          <a href="?page={{ num }}&sort={{ sort }}{% if q %}&q={{ q }}{% endif %}{% if active_cat %}&category={{ active_cat.slug }}{% endif %}" class="btn btn--ghost btn--sm">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if products.has_next %}
+        <a href="?page={{ products.next_page_number }}&sort={{ sort }}{% if q %}&q={{ q }}{% endif %}{% if active_cat %}&category={{ active_cat.slug }}{% endif %}" class="btn btn--ghost btn--sm">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  {% else %}
+    <div style="text-align:center;padding:80px 20px">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--mist)" stroke-width="1" style="margin-bottom:20px"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <h3 style="font-family:var(--serif);margin-bottom:12px">No products found</h3>
+      <p style="color:var(--taupe);margin-bottom:24px">Try adjusting your filters or search terms</p>
+      <a href="{% url 'products:list' %}" class="btn btn--primary">View All Products</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

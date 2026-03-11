@@ -1,0 +1,1054 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────────────────── */
+#content { max-width: 100% !important; }
+.shopify-layout { display: grid; grid-template-columns: 1fr 340px; gap: 24px; padding: 24px; max-width: 1400px; }
+
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+.mc-card {
+  background: #fff;
+  border: 1px solid #e1e3e5;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.mc-card__header {
+  padding: 14px 20px;
+  border-bottom: 1px solid #e1e3e5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mc-card__header h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #202223;
+  margin: 0;
+}
+.mc-card__body { padding: 20px; }
+
+/* ── Form fields ──────────────────────────────────────────────────────────── */
+.mc-field { margin-bottom: 16px; }
+.mc-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #202223;
+  margin-bottom: 5px;
+}
+.mc-field .help { font-size: 11px; color: #6d7175; margin-top: 4px; display: block; }
+.mc-field input[type=text],
+.mc-field input[type=number],
+.mc-field input[type=url],
+.mc-field input[type=email],
+.mc-field textarea,
+.mc-field select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #c4cdd5;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #202223;
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.mc-field input:focus,
+.mc-field textarea:focus,
+.mc-field select:focus { border-color: #458fff; box-shadow: 0 0 0 3px rgba(69,143,255,0.15); }
+
+/* ── Character counter ────────────────────────────────────────────────────── */
+.char-counter { font-size: 11px; color: #6d7175; margin-top: 4px; float: right; }
+.char-counter.warn  { color: #c05717; }
+.char-counter.over  { color: #d82c0d; }
+.char-counter.good  { color: #1e8e3e; }
+
+/* ── Image upload zone ────────────────────────────────────────────────────── */
+.image-upload-zone {
+  border: 2px dashed #c4cdd5;
+  border-radius: 8px;
+  padding: 28px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fafbfb;
+}
+.image-upload-zone:hover,
+.image-upload-zone.drag-over { border-color: #458fff; background: #f0f7ff; }
+.image-upload-zone p { font-size: 13px; color: #6d7175; margin: 8px 0 0; }
+.image-upload-zone svg { opacity: 0.5; }
+.image-upload-zone input[type=file] { display: none; }
+
+/* ── Image gallery grid ───────────────────────────────────────────────────── */
+.img-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px,1fr)); gap: 10px; margin-bottom: 16px; }
+.img-gallery__item {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  cursor: pointer;
+  aspect-ratio: 1;
+  background: #f3f4f6;
+}
+.img-gallery__item.primary { border-color: #458fff; }
+.img-gallery__item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.img-gallery__item .badge-primary {
+  position: absolute; top: 4px; left: 4px;
+  background: #458fff; color: white;
+  font-size: 9px; font-weight: 600;
+  padding: 2px 6px; border-radius: 20px;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.img-gallery__item .remove-btn {
+  position: absolute; top: 4px; right: 4px;
+  width: 22px; height: 22px;
+  background: rgba(0,0,0,0.6); color: white;
+  border: none; border-radius: 50%;
+  cursor: pointer; font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.15s;
+}
+.img-gallery__item:hover .remove-btn { opacity: 1; }
+
+/* ── SEO Preview (Google SERP) ────────────────────────────────────────────── */
+.serp-preview {
+  border: 1px solid #e1e3e5;
+  border-radius: 8px;
+  padding: 18px;
+  background: #fff;
+  font-family: Arial, sans-serif;
+}
+.serp-url   { font-size: 12px; color: #1e8e3e; margin-bottom: 3px; }
+.serp-title { font-size: 20px; color: #1a0dab; text-decoration: underline; cursor: pointer; margin-bottom: 5px; line-height: 1.2; }
+.serp-desc  { font-size: 13px; color: #4d5156; line-height: 1.6; }
+
+/* ── Char bar ─────────────────────────────────────────────────────────────── */
+.char-bar { height: 4px; border-radius: 2px; background: #e1e3e5; margin-top: 6px; overflow: hidden; }
+.char-bar__fill { height: 100%; border-radius: 2px; transition: width 0.2s, background 0.2s; }
+
+/* ── Status pill ──────────────────────────────────────────────────────────── */
+.status-indicator {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 500;
+  padding: 4px 10px; border-radius: 20px;
+}
+.status-active   { background: #e3f1df; color: #1e8e3e; }
+.status-draft    { background: #fef3e2; color: #c05717; }
+.status-archived { background: #f1f1f1; color: #6d7175; }
+
+/* ── Pricing inputs grid ──────────────────────────────────────────────────── */
+.price-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.price-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ── Colour swatch input ──────────────────────────────────────────────────── */
+.swatch-input { display: flex; align-items: center; gap: 10px; }
+.swatch-input input[type=color] { width: 40px; height: 36px; border: 1px solid #c4cdd5; border-radius: 6px; cursor: pointer; padding: 2px; }
+.swatch-input input[type=text]  { flex: 1; }
+.swatch-preview { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #e1e3e5; flex-shrink: 0; }
+
+/* ── Tags input ───────────────────────────────────────────────────────────── */
+.tags-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid #c4cdd5; border-radius: 6px; padding: 8px 10px; min-height: 44px; cursor: text; }
+.tags-wrap:focus-within { border-color: #458fff; box-shadow: 0 0 0 3px rgba(69,143,255,0.15); }
+.tag-pill { background: #e4e5e7; color: #202223; font-size: 12px; padding: 2px 8px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px; }
+.tag-pill button { background: none; border: none; cursor: pointer; color: #6d7175; font-size: 14px; line-height: 1; padding: 0; }
+.tag-input-field { border: none; outline: none; font-size: 13px; flex: 1; min-width: 120px; }
+
+/* ── Profit indicator ─────────────────────────────────────────────────────── */
+.profit-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; }
+.profit-good { background: #e3f1df; color: #1e8e3e; }
+.profit-mid  { background: #fef3e2; color: #c05717; }
+.profit-low  { background: #fce8e6; color: #d82c0d; }
+
+/* ── Right sidebar ────────────────────────────────────────────────────────── */
+.sidebar-sticky { position: sticky; top: 80px; }
+
+/* ── Submit bar ───────────────────────────────────────────────────────────── */
+.mc-submit-bar {
+  position: sticky; bottom: 0; z-index: 100;
+  background: white; border-top: 1px solid #e1e3e5;
+  padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px;
+}
+.mc-btn { padding: 9px 20px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+.mc-btn-primary { background: #008060; color: white; }
+.mc-btn-primary:hover { background: #006e52; }
+.mc-btn-secondary { background: white; color: #202223; border: 1px solid #c4cdd5; }
+.mc-btn-secondary:hover { background: #f6f6f7; }
+.mc-btn-danger { background: white; color: #d82c0d; border: 1px solid #d82c0d; }
+.mc-btn-danger:hover { background: #fce8e6; }
+
+/* ── Toggle switch ────────────────────────────────────────────────────────── */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f1f1f1; }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-row label { font-size: 13px; color: #202223; flex: 1; }
+.toggle-row .toggle-desc { font-size: 11px; color: #6d7175; margin-top: 2px; }
+.toggle { position: relative; display: inline-block; width: 36px; height: 20px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: #c4cdd5; border-radius: 20px; cursor: pointer; transition: 0.2s; }
+.toggle-slider:before { content: ""; position: absolute; height: 14px; width: 14px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+input:checked + .toggle-slider { background: #008060; }
+input:checked + .toggle-slider:before { transform: translateX(16px); }
+
+/* ── Social preview ───────────────────────────────────────────────────────── */
+.social-preview {
+  border: 1px solid #e1e3e5; border-radius: 8px; overflow: hidden;
+  font-family: system-ui, sans-serif;
+}
+.social-preview__img { background: #f0f0f0; height: 160px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+.social-preview__body { padding: 12px; border-top: 1px solid #e1e3e5; }
+.social-preview__domain { font-size: 11px; text-transform: uppercase; color: #6d7175; margin-bottom: 4px; }
+.social-preview__title  { font-size: 14px; font-weight: 600; color: #1c1e21; margin-bottom: 4px; }
+.social-preview__desc   { font-size: 13px; color: #606770; }
+
+/* ── Section nav ──────────────────────────────────────────────────────────── */
+.section-nav { position: sticky; top: 80px; }
+.section-nav a {
+  display: block; padding: 7px 12px;
+  font-size: 12px; color: #6d7175; text-decoration: none;
+  border-left: 2px solid transparent; margin-bottom: 2px;
+  transition: all 0.15s;
+}
+.section-nav a:hover, .section-nav a.active { color: #202223; border-left-color: #008060; background: #f6f6f7; }
+
+/* ── Tabs ─────────────────────────────────────────────────────────────────── */
+.mc-tabs { display: flex; border-bottom: 1px solid #e1e3e5; margin-bottom: 16px; }
+.mc-tab { padding: 9px 16px; font-size: 13px; color: #6d7175; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.mc-tab.active { color: #202223; border-bottom-color: #202223; font-weight: 500; }
+.mc-tab-panel { display: none; }
+.mc-tab-panel.active { display: block; }
+
+/* ── Variant table ────────────────────────────────────────────────────────── */
+.variant-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.variant-table th { padding: 8px 10px; background: #f6f6f7; color: #6d7175; font-weight: 500; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+.variant-table td { padding: 10px; border-top: 1px solid #f1f1f1; vertical-align: middle; }
+.variant-table input[type=text],
+.variant-table input[type=number] { width: 100%; padding: 6px 8px; border: 1px solid #c4cdd5; border-radius: 4px; font-size: 12px; }
+
+/* ── Hide default Django formset mess ────────────────────────────────────── */
+.shopify-page .module, .shopify-page .form-row { display: none !important; }
+.shopify-page .inline-group { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content_title %}
+<h1 style="font-size:20px;font-weight:600;color:#202223;margin:0;padding:20px 24px 0">
+  {% if original %}Edit: {{ original.name }}{% else %}Add Product{% endif %}
+</h1>
+{% endblock %}
+
+{% block content %}
+<form id="product-form" method="post" enctype="multipart/form-data" novalidate>
+{% csrf_token %}
+{% for field in adminform.form.hidden_fields %}{{ field }}{% endfor %}
+
+<div class="shopify-layout">
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- LEFT: Main content                                                   -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <div class="main-col">
+
+    <!-- ── 1. Title & Basic Info ────────────────────────────────────────── -->
+    <div class="mc-card" id="section-basic">
+      <div class="mc-card__header"><h3>Product Information</h3></div>
+      <div class="mc-card__body">
+        <div class="mc-field">
+          <label for="id_name">Product Name *</label>
+          <input type="text" id="id_name" name="name"
+                 value="{{ adminform.form.name.value|default:'' }}"
+                 placeholder="e.g. Lumière Tote Bag"
+                 oninput="onNameChange(this.value)"
+                 style="font-size:16px;font-weight:500;padding:10px 14px">
+        </div>
+        <div class="mc-field">
+          <label for="id_slug">
+            URL Handle
+            <span style="font-weight:400;color:#6d7175;font-size:11px;margin-left:6px">modishcarry.com/products/<strong id="slug-preview">{{ adminform.form.slug.value|default:'your-product' }}</strong></span>
+          </label>
+          <input type="text" id="id_slug" name="slug"
+                 value="{{ adminform.form.slug.value|default:'' }}"
+                 placeholder="auto-generated from name"
+                 oninput="document.getElementById('slug-preview').textContent=this.value||'your-product'">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="mc-field">
+            <label for="id_category">Category *</label>
+            <select id="id_category" name="category">
+              <option value="">— Select —</option>
+              {% for cat in adminform.form.category.field.queryset %}
+                <option value="{{ cat.pk }}"
+                  {% if adminform.form.category.value == cat.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ cat.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mc-field">
+            <label for="id_vendor">Vendor / Brand</label>
+            <input type="text" id="id_vendor" name="vendor"
+                   value="{{ adminform.form.vendor.value|default:'' }}"
+                   placeholder="e.g. Modish Carry">
+          </div>
+        </div>
+        <div class="mc-field">
+          <label>Tags</label>
+          <div class="tags-wrap" id="tags-wrap" onclick="document.getElementById('tag-input').focus()">
+            <input type="hidden" id="id_tags" name="tags" value="{{ adminform.form.tags.value|default:'' }}">
+            <input type="text" id="tag-input" class="tag-input-field" placeholder="Add tag…">
+          </div>
+          <span class="help">Press Enter or comma to add tags. e.g. leather, tote, bestseller</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 2. Description ───────────────────────────────────────────────── -->
+    <div class="mc-card" id="section-description">
+      <div class="mc-card__header"><h3>Description</h3></div>
+      <div class="mc-card__body">
+        <div class="mc-field">
+          <label for="id_short_description">Short Description *
+            <span class="char-counter" id="short-counter">0/200</span>
+          </label>
+          <textarea id="id_short_description" name="short_description" rows="3"
+                    placeholder="Shown on product cards — concise and compelling"
+                    oninput="countChars(this,'short-counter',200)">{{ adminform.form.short_description.value|default:'' }}</textarea>
+          <div class="char-bar"><div class="char-bar__fill" id="short-bar" style="width:0%;background:#1e8e3e"></div></div>
+        </div>
+        <div class="mc-field" style="margin-top:12px">
+          <label for="id_full_description">Full Description
+            <span style="font-size:11px;color:#6d7175;font-weight:400;margin-left:6px">HTML supported</span>
+          </label>
+          <textarea id="id_full_description" name="full_description" rows="8"
+                    placeholder="Detailed product story, features, craftsmanship details…">{{ adminform.form.full_description.value|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 3. Images ────────────────────────────────────────────────────── -->
+    <div class="mc-card" id="section-images">
+      <div class="mc-card__header">
+        <h3>Product Images</h3>
+        <span style="font-size:12px;color:#6d7175">Click main image to set as primary</span>
+      </div>
+      <div class="mc-card__body">
+        <!-- Existing images (populated via Django inline) -->
+        <div class="img-gallery" id="img-gallery">
+          {% if original %}
+            {% for img in original.images.all %}
+            <div class="img-gallery__item {% if img.is_primary %}primary{% endif %}" onclick="setPrimary(this)">
+              <img src="{{ img.image.url }}" alt="{{ img.alt_text }}">
+              {% if img.is_primary %}<span class="badge-primary">Main</span>{% endif %}
+              <button type="button" class="remove-btn" title="Remove">×</button>
+            </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <!-- Drop zone for new uploads -->
+        <div class="image-upload-zone" id="drop-zone" onclick="document.getElementById('new-images').click()">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#6d7175" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21,15 16,10 5,21"/>
+          </svg>
+          <p><strong style="color:#458fff">Click to upload</strong> or drag and drop</p>
+          <p style="font-size:11px">PNG, JPG, WebP — max 5MB each. First image becomes main product photo.</p>
+          <input type="file" id="new-images" name="new_images" multiple accept="image/*" onchange="previewNewImages(this)">
+        </div>
+
+        <!-- Hidden Django inline formset for images (handled in background) -->
+        <div style="display:none" id="django-image-inline">
+          {{ inline_admin_formsets.0.formset.management_form }}
+          {% for form in inline_admin_formsets.0.formset.forms %}
+            {% for field in form %}{{ field }}{% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 4. Pricing ───────────────────────────────────────────────────── -->
+    <div class="mc-card" id="section-pricing">
+      <div class="mc-card__header"><h3>Pricing</h3></div>
+      <div class="mc-card__body">
+        <div class="price-grid">
+          <div class="mc-field">
+            <label for="id_base_price">Price *</label>
+            <div style="position:relative">
+              <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#6d7175">$</span>
+              <input type="number" id="id_base_price" name="base_price" step="0.01" min="0"
+                     value="{{ adminform.form.base_price.value|default:'' }}"
+                     style="padding-left:24px"
+                     oninput="calcProfit()">
+            </div>
+          </div>
+          <div class="mc-field">
+            <label for="id_compare_at_price">Compare-at Price
+              <span style="font-size:10px;color:#c05717;font-weight:400;background:#fef3e2;padding:1px 5px;border-radius:4px;margin-left:4px">SALE</span>
+            </label>
+            <div style="position:relative">
+              <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#6d7175">$</span>
+              <input type="number" id="id_compare_at_price" name="compare_at_price" step="0.01" min="0"
+                     value="{{ adminform.form.compare_at_price.value|default:'' }}"
+                     style="padding-left:24px"
+                     oninput="calcProfit()">
+            </div>
+            <span class="help">Set higher than Price to show a strikethrough</span>
+          </div>
+          <div class="mc-field">
+            <label for="id_currency">Currency</label>
+            <select id="id_currency" name="currency">
+              <option value="USD" {% if adminform.form.currency.value == "USD" %}selected{% endif %}>USD $</option>
+              <option value="GBP" {% if adminform.form.currency.value == "GBP" %}selected{% endif %}>GBP £</option>
+              <option value="EUR" {% if adminform.form.currency.value == "EUR" %}selected{% endif %}>EUR €</option>
+            </select>
+          </div>
+        </div>
+        <div class="price-grid-2" style="margin-top:12px">
+          <div class="mc-field">
+            <label for="id_cost_per_item">Cost Per Item</label>
+            <div style="position:relative">
+              <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#6d7175">$</span>
+              <input type="number" id="id_cost_per_item" name="cost_per_item" step="0.01" min="0"
+                     value="{{ adminform.form.cost_per_item.value|default:'' }}"
+                     style="padding-left:24px"
+                     oninput="calcProfit()">
+            </div>
+            <span class="help">Not shown to customers. Used for profit calculation.</span>
+          </div>
+          <div class="mc-field">
+            <label>Profit</label>
+            <div id="profit-display" style="padding:8px 12px;background:#f6f6f7;border-radius:6px;font-size:13px;color:#6d7175;min-height:38px;display:flex;align-items:center">
+              Enter cost to calculate
+            </div>
+          </div>
+        </div>
+        <!-- Discount badge -->
+        <div id="discount-badge" style="display:none;margin-top:10px">
+          <span style="background:#fce8e6;color:#d82c0d;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px">
+            <span id="discount-pct"></span>% OFF
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 5. Physical Details ──────────────────────────────────────────── -->
+    <div class="mc-card" id="section-details">
+      <div class="mc-card__header">
+        <h3>Product Details</h3>
+        <button type="button" class="mc-btn mc-btn-secondary" style="font-size:11px;padding:4px 10px" onclick="toggleSection('details-body')">Toggle</button>
+      </div>
+      <div class="mc-card__body" id="details-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="mc-field">
+            <label for="id_material">Material</label>
+            <input type="text" id="id_material" name="material" value="{{ adminform.form.material.value|default:'' }}" placeholder="e.g. Full-grain vegetable-tanned leather">
+          </div>
+          <div class="mc-field">
+            <label for="id_dimensions">Dimensions</label>
+            <input type="text" id="id_dimensions" name="dimensions" value="{{ adminform.form.dimensions.value|default:'' }}" placeholder="38 × 30 × 14 cm">
+          </div>
+          <div class="mc-field">
+            <label for="id_strap">Strap Details</label>
+            <input type="text" id="id_strap" name="strap" value="{{ adminform.form.strap.value|default:'' }}" placeholder="e.g. Adjustable leather strap, 60–120 cm">
+          </div>
+          <div class="mc-field">
+            <label for="id_weight_grams">Weight (grams)</label>
+            <input type="number" id="id_weight_grams" name="weight_grams" value="{{ adminform.form.weight_grams.value|default:'' }}" placeholder="e.g. 480">
+          </div>
+          <div class="mc-field">
+            <label for="id_country_of_origin">Country of Origin</label>
+            <input type="text" id="id_country_of_origin" name="country_of_origin" value="{{ adminform.form.country_of_origin.value|default:'' }}" placeholder="e.g. Italy">
+          </div>
+          <div class="mc-field">
+            <label for="id_hs_tariff_code">HS Tariff Code</label>
+            <input type="text" id="id_hs_tariff_code" name="hs_tariff_code" value="{{ adminform.form.hs_tariff_code.value|default:'' }}" placeholder="e.g. 4202.21">
+          </div>
+        </div>
+        <div class="mc-field">
+          <label for="id_care_instructions">Care Instructions</label>
+          <textarea id="id_care_instructions" name="care_instructions" rows="3" placeholder="e.g. Store in dust bag. Clean with soft dry cloth. Condition every 3 months.">{{ adminform.form.care_instructions.value|default:'' }}</textarea>
+        </div>
+
+        <!-- Card colours -->
+        <div style="border-top:1px solid #f1f1f1;padding-top:16px;margin-top:8px">
+          <p style="font-size:12px;font-weight:500;color:#6d7175;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em">Placeholder Card Colours (used when no photo uploaded)</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="mc-field">
+              <label>Background Colour</label>
+              <div class="swatch-input">
+                <input type="color" id="bg_color_picker" value="{{ adminform.form.bg_color.value|default:'#E8D5C0' }}" oninput="syncColor('bg_color_picker','id_bg_color','bg_swatch')">
+                <input type="text" id="id_bg_color" name="bg_color" value="{{ adminform.form.bg_color.value|default:'#E8D5C0' }}" oninput="syncHex('id_bg_color','bg_color_picker','bg_swatch')">
+                <div class="swatch-preview" id="bg_swatch" style="background:{{ adminform.form.bg_color.value|default:'#E8D5C0' }}"></div>
+              </div>
+            </div>
+            <div class="mc-field">
+              <label>Icon Colour</label>
+              <div class="swatch-input">
+                <input type="color" id="icon_color_picker" value="{{ adminform.form.icon_color.value|default:'#8B5E3C' }}" oninput="syncColor('icon_color_picker','id_icon_color','icon_swatch')">
+                <input type="text" id="id_icon_color" name="icon_color" value="{{ adminform.form.icon_color.value|default:'#8B5E3C' }}" oninput="syncHex('id_icon_color','icon_color_picker','icon_swatch')">
+                <div class="swatch-preview" id="icon_swatch" style="background:{{ adminform.form.icon_color.value|default:'#8B5E3C' }}"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 6. SEO ────────────────────────────────────────────────────────── -->
+    <div class="mc-card" id="section-seo">
+      <div class="mc-card__header"><h3>🔍 Search Engine Optimisation (SEO)</h3></div>
+      <div class="mc-card__body">
+
+        <!-- Live SERP preview -->
+        <div style="margin-bottom:20px">
+          <p style="font-size:12px;font-weight:500;color:#6d7175;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em">Google Search Preview</p>
+          <div class="serp-preview">
+            <div class="serp-url" id="serp-url">modishcarry.com › products › <span id="serp-slug">{{ adminform.form.slug.value|default:'your-product' }}</span></div>
+            <div class="serp-title" id="serp-title">{{ adminform.form.meta_title.value|default:adminform.form.name.value|default:'Product Title' }}</div>
+            <div class="serp-desc" id="serp-desc">{{ adminform.form.meta_description.value|default:'Product description will appear here. Write something compelling about your product.' }}</div>
+          </div>
+        </div>
+
+        <div class="mc-field">
+          <label for="id_meta_title">
+            Meta Title
+            <span class="char-counter" id="meta-title-counter">0/70</span>
+          </label>
+          <input type="text" id="id_meta_title" name="meta_title"
+                 value="{{ adminform.form.meta_title.value|default:'' }}"
+                 placeholder="e.g. Lumière Tote Bag — Luxury Leather | Modish Carry"
+                 maxlength="70"
+                 oninput="updateSEO()">
+          <div class="char-bar"><div class="char-bar__fill" id="meta-title-bar" style="width:0%"></div></div>
+          <span class="help">50–70 characters recommended. Leave blank to auto-use product name.</span>
+        </div>
+
+        <div class="mc-field">
+          <label for="id_meta_description">
+            Meta Description
+            <span class="char-counter" id="meta-desc-counter">0/160</span>
+          </label>
+          <textarea id="id_meta_description" name="meta_description" rows="3"
+                    maxlength="160"
+                    placeholder="e.g. Handcrafted from full-grain Italian leather. The Lumière Tote blends minimalist design with exceptional durability. Free UK shipping."
+                    oninput="updateSEO()">{{ adminform.form.meta_description.value|default:'' }}</textarea>
+          <div class="char-bar"><div class="char-bar__fill" id="meta-desc-bar" style="width:0%"></div></div>
+          <span class="help">120–160 characters recommended. This appears under your page title in Google.</span>
+        </div>
+
+        <div class="mc-field">
+          <label for="id_meta_keywords">Meta Keywords</label>
+          <input type="text" id="id_meta_keywords" name="meta_keywords"
+                 value="{{ adminform.form.meta_keywords.value|default:'' }}"
+                 placeholder="leather tote, luxury bag, designer handbag, Italian leather">
+          <span class="help">Comma-separated. While Google ignores keywords, Bing and others still use them.</span>
+        </div>
+
+        <div class="mc-field">
+          <label for="id_canonical_url">Canonical URL</label>
+          <input type="url" id="id_canonical_url" name="canonical_url"
+                 value="{{ adminform.form.canonical_url.value|default:'' }}"
+                 placeholder="https://modishcarry.com/products/lumiere-tote/">
+          <span class="help">Leave blank to auto-generate. Set only to avoid duplicate content issues.</span>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <label for="id_no_index">Hide from search engines (noindex)</label>
+            <div class="toggle-desc">Prevents Google from indexing this page. Use for draft products.</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="id_no_index" name="no_index"
+                   {% if adminform.form.no_index.value %}checked{% endif %}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 7. Social Sharing ─────────────────────────────────────────────── -->
+    <div class="mc-card" id="section-social">
+      <div class="mc-card__header"><h3>📱 Social Sharing (Open Graph)</h3></div>
+      <div class="mc-card__body">
+        <p style="font-size:12px;color:#6d7175;margin-bottom:16px">Controls how your product looks when shared on Facebook, Twitter, LinkedIn and WhatsApp.</p>
+
+        <!-- Social preview card -->
+        <div class="social-preview" style="margin-bottom:20px">
+          <div class="social-preview__img" id="og-preview-img">🖼</div>
+          <div class="social-preview__body">
+            <div class="social-preview__domain">MODISHCARRY.COM</div>
+            <div class="social-preview__title" id="og-preview-title">{{ adminform.form.og_title.value|default:adminform.form.name.value|default:'Product Title' }}</div>
+            <div class="social-preview__desc" id="og-preview-desc">{{ adminform.form.og_description.value|default:'Your product description here.' }}</div>
+          </div>
+        </div>
+
+        <div class="mc-field">
+          <label for="id_og_title">Social Title</label>
+          <input type="text" id="id_og_title" name="og_title"
+                 value="{{ adminform.form.og_title.value|default:'' }}"
+                 placeholder="Leave blank to use Meta Title"
+                 oninput="document.getElementById('og-preview-title').textContent=this.value||document.getElementById('id_meta_title').value||'Product Title'">
+        </div>
+
+        <div class="mc-field">
+          <label for="id_og_description">Social Description</label>
+          <textarea id="id_og_description" name="og_description" rows="2"
+                    placeholder="Leave blank to use Meta Description"
+                    oninput="document.getElementById('og-preview-desc').textContent=this.value||'Your product description here.'">{{ adminform.form.og_description.value|default:'' }}</textarea>
+        </div>
+
+        <div class="mc-field">
+          <label for="id_og_image">Social Share Image</label>
+          <input type="file" id="id_og_image" name="og_image" accept="image/*"
+                 style="border:1px solid #c4cdd5;border-radius:6px;padding:8px;width:100%">
+          <span class="help">Recommended: 1200 × 630 px. Leave blank to use main product image.</span>
+          {% if original and original.og_image %}
+          <div style="margin-top:8px">
+            <img src="{{ original.og_image.url }}" style="height:80px;border-radius:4px;border:1px solid #e1e3e5">
+            <span style="font-size:11px;color:#6d7175;margin-left:8px">Current OG image</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-col -->
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- RIGHT: Sidebar                                                       -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <div class="sidebar-sticky">
+
+    <!-- ── Status & Visibility ───────────────────────────────────────────── -->
+    <div class="mc-card">
+      <div class="mc-card__header"><h3>Status</h3></div>
+      <div class="mc-card__body">
+        <div class="mc-field">
+          <label for="id_status">Product Status</label>
+          <select id="id_status" name="status" onchange="updateStatusBadge(this.value)">
+            <option value="active"   {% if adminform.form.status.value == "active"   %}selected{% endif %}>🟢 Active — visible in store</option>
+            <option value="draft"    {% if adminform.form.status.value == "draft"    %}selected{% endif %}>🟡 Draft — hidden from store</option>
+            <option value="archived" {% if adminform.form.status.value == "archived" %}selected{% endif %}>⚫ Archived</option>
+          </select>
+        </div>
+        <div id="status-badge-wrap" style="margin-top:8px"></div>
+        <div class="toggle-row" style="margin-top:10px">
+          <div>
+            <label for="id_is_active">Active</label>
+            <div class="toggle-desc">Uncheck to immediately hide from store</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="id_is_active" name="is_active"
+                   {% if adminform.form.is_active.value %}checked{% endif %}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <label for="id_is_featured">Featured</label>
+            <div class="toggle-desc">Show on homepage featured section</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="id_is_featured" name="is_featured"
+                   {% if adminform.form.is_featured.value %}checked{% endif %}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="mc-field" style="margin-top:12px">
+          <label for="id_badge">Badge</label>
+          <select id="id_badge" name="badge">
+            <option value="" {% if not adminform.form.badge.value %}selected{% endif %}>No badge</option>
+            <option value="Bestseller" {% if adminform.form.badge.value == "Bestseller" %}selected{% endif %}>⭐ Bestseller</option>
+            <option value="New"        {% if adminform.form.badge.value == "New"        %}selected{% endif %}>✨ New</option>
+            <option value="Sale"       {% if adminform.form.badge.value == "Sale"       %}selected{% endif %}>🏷 Sale</option>
+            <option value="Limited"    {% if adminform.form.badge.value == "Limited"    %}selected{% endif %}>⏳ Limited</option>
+            <option value="Exclusive"  {% if adminform.form.badge.value == "Exclusive"  %}selected{% endif %}>💎 Exclusive</option>
+          </select>
+        </div>
+        <div class="mc-field">
+          <label for="id_published_at">Schedule Publish</label>
+          <input type="datetime-local" id="id_published_at" name="published_at"
+                 value="{{ adminform.form.published_at.value|default:'' }}"
+                 style="font-size:12px">
+          <span class="help">Leave blank to publish immediately</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Live Product Preview ─────────────────────────────────────────── -->
+    <div class="mc-card">
+      <div class="mc-card__header">
+        <h3>Live Preview</h3>
+        {% if original %}
+        <a href="{{ original.get_absolute_url }}" target="_blank"
+           style="font-size:12px;color:#458fff;text-decoration:none">
+          View live ↗
+        </a>
+        {% endif %}
+      </div>
+      <div class="mc-card__body" style="padding:0">
+        <!-- Product card preview -->
+        <div id="live-card" style="padding:0">
+          <!-- Card image -->
+          <div id="preview-img-wrap" style="aspect-ratio:4/5;background:{{ adminform.form.bg_color.value|default:'#E8D5C0' }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="{{ adminform.form.icon_color.value|default:'#8B5E3C' }}" stroke-width="0.8" id="preview-icon">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+            <span id="preview-name-img" style="font-family:Georgia,serif;font-size:11px;color:{{ adminform.form.icon_color.value|default:'#8B5E3C' }};letter-spacing:0.05em;opacity:0.8;text-align:center;padding:0 12px">{{ adminform.form.name.value|default:'Product Name' }}</span>
+            <!-- Badge overlay -->
+            <div id="preview-badge-wrap" style="position:absolute;top:10px;left:10px;display:{% if adminform.form.badge.value %}block{% else %}none{% endif %}">
+              <span id="preview-badge" style="background:#B5862A;color:white;font-size:9px;font-weight:600;padding:2px 8px;letter-spacing:0.08em;text-transform:uppercase">{{ adminform.form.badge.value|default:'' }}</span>
+            </div>
+          </div>
+
+          <!-- Card info -->
+          <div style="padding:14px 16px">
+            <div id="preview-name" style="font-family:Georgia,serif;font-size:16px;font-weight:500;color:#0A0A0A;margin-bottom:3px">{{ adminform.form.name.value|default:'Product Name' }}</div>
+            <div id="preview-cat" style="font-size:11px;color:#6B6158;margin-bottom:8px">{{ adminform.form.category.value|default:'Category' }}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span id="preview-price" style="font-family:Georgia,serif;font-size:17px;color:#0A0A0A">${{ adminform.form.base_price.value|default:'0.00' }}</span>
+              <span id="preview-compare" style="font-family:Georgia,serif;font-size:13px;color:#999;text-decoration:line-through;display:{% if adminform.form.compare_at_price.value %}inline{% else %}none{% endif %}">${{ adminform.form.compare_at_price.value|default:'' }}</span>
+            </div>
+            <!-- Colour swatches preview -->
+            <div style="display:flex;gap:6px;margin-top:8px" id="preview-swatches"></div>
+          </div>
+        </div>
+
+        <!-- SEO score -->
+        <div style="padding:14px 16px;border-top:1px solid #e1e3e5;background:#f9f9f9">
+          <p style="font-size:11px;font-weight:600;color:#6d7175;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">SEO Health</p>
+          <div style="display:flex;flex-direction:column;gap:6px" id="seo-checklist">
+            <div class="seo-check" id="check-title">⬜ Meta title set</div>
+            <div class="seo-check" id="check-desc">⬜ Meta description set</div>
+            <div class="seo-check" id="check-keywords">⬜ Keywords added</div>
+            <div class="seo-check" id="check-slug">⬜ SEO-friendly URL</div>
+            <div class="seo-check" id="check-image">⬜ Product image</div>
+          </div>
+          <div style="margin-top:10px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span style="color:#6d7175">SEO Score</span>
+              <span id="seo-score-txt" style="font-weight:600">0 / 5</span>
+            </div>
+            <div style="height:6px;background:#e1e3e5;border-radius:3px">
+              <div id="seo-score-bar" style="height:100%;width:0%;background:#d82c0d;border-radius:3px;transition:all 0.3s"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Quick nav ────────────────────────────────────────────────────── -->
+    <div class="mc-card">
+      <div class="mc-card__header"><h3>Jump to Section</h3></div>
+      <div class="mc-card__body" style="padding:8px 0">
+        <a href="#section-basic"       style="display:block;padding:7px 16px;font-size:13px;color:#202223;text-decoration:none">📦 Product Info</a>
+        <a href="#section-description" style="display:block;padding:7px 16px;font-size:13px;color:#202223;text-decoration:none">📝 Description</a>
+        <a href="#section-images"      style="display:block;padding:7px 16px;font-size:13px;color:#202223;text-decoration:none">🖼 Images</a>
+        <a href="#section-pricing"     style="display:block;padding:7px 16px;font-size:13px;color:#202223;text-decoration:none">💰 Pricing</a>
+        <a href="#section-details"     style="display:block;padding:7px 16px;font-size:13px;color:#202223;text-decoration:none">📋 Details</a>
+        <a href="#section-seo"         style="display:block;padding:7px 16px;font-size:13px;color:#202223;text-decoration:none">🔍 SEO</a>
+        <a href="#section-social"      style="display:block;padding:7px 16px;font-size:13px;color:#202223;text-decoration:none">📱 Social</a>
+      </div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+</div><!-- /shopify-layout -->
+
+<!-- ── Sticky submit bar ──────────────────────────────────────────────────── -->
+<div class="mc-submit-bar">
+  <div style="display:flex;align-items:center;gap:8px">
+    {% if original %}
+    <a href="{{ original.get_absolute_url }}" target="_blank" class="mc-btn mc-btn-secondary">👁 View in Store</a>
+    <button type="button" class="mc-btn mc-btn-danger" onclick="if(confirm('Delete this product?')){document.getElementById('del-form').submit()}">🗑 Delete</button>
+    {% endif %}
+  </div>
+  <div style="display:flex;gap:10px">
+    <a href="{% url 'admin:products_product_changelist' %}" class="mc-btn mc-btn-secondary">Discard</a>
+    <button type="submit" name="_continue" class="mc-btn mc-btn-secondary">Save & Continue</button>
+    <button type="submit" name="_save" class="mc-btn mc-btn-primary">💾 Save Product</button>
+  </div>
+</div>
+
+{% if original %}
+<form id="del-form" method="post" action="{% url 'admin:products_product_delete' original.pk %}">
+  {% csrf_token %}<input type="hidden" name="post" value="yes">
+</form>
+{% endif %}
+
+</form>
+
+<script>
+// ── Name → slug auto-gen ──────────────────────────────────────────────────
+function onNameChange(val) {
+  document.getElementById('preview-name').textContent     = val || 'Product Name';
+  document.getElementById('preview-name-img').textContent = val || 'Product Name';
+  // Auto slug
+  const slug = val.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const slugEl = document.getElementById('id_slug');
+  if (!slugEl._manual) {
+    slugEl.value = slug;
+    document.getElementById('slug-preview').textContent = slug || 'your-product';
+    document.getElementById('serp-slug').textContent    = slug || 'your-product';
+  }
+  // Auto meta title if empty
+  const mt = document.getElementById('id_meta_title');
+  if (!mt.value) {
+    document.getElementById('serp-title').textContent = val || 'Product Title';
+  }
+  updateSEOChecks();
+}
+document.getElementById('id_slug').addEventListener('input', function() {
+  this._manual = true;
+  document.getElementById('slug-preview').textContent = this.value || 'your-product';
+  document.getElementById('serp-slug').textContent    = this.value || 'your-product';
+  updateSEOChecks();
+});
+
+// ── SEO live preview ──────────────────────────────────────────────────────
+function updateSEO() {
+  const title = document.getElementById('id_meta_title').value;
+  const desc  = document.getElementById('id_meta_description').value;
+  const nameVal = document.getElementById('id_name').value;
+
+  document.getElementById('serp-title').textContent = title || nameVal || 'Product Title';
+  document.getElementById('serp-desc').textContent  = desc  || 'Product description will appear here.';
+
+  // Sync OG title if empty
+  if (!document.getElementById('id_og_title').value) {
+    document.getElementById('og-preview-title').textContent = title || nameVal || 'Product Title';
+  }
+
+  countChars(document.getElementById('id_meta_title'),       'meta-title-counter', 70);
+  countChars(document.getElementById('id_meta_description'), 'meta-desc-counter', 160);
+  updateSEOChecks();
+}
+
+function countChars(el, counterId, max) {
+  const len = el.value ? el.value.length : 0;
+  const counter = document.getElementById(counterId);
+  if (!counter) return;
+  counter.textContent = len + '/' + max;
+  const pct = Math.min(len / max * 100, 100);
+  const barId = counterId.replace('-counter', '-bar');
+  const bar = document.getElementById(barId);
+  if (bar) {
+    bar.style.width = pct + '%';
+    bar.style.background = pct > 100 ? '#d82c0d' : pct > 85 ? '#c05717' : '#1e8e3e';
+  }
+  counter.className = 'char-counter ' + (len > max ? 'over' : len > max*0.85 ? 'warn' : len > 0 ? 'good' : '');
+}
+
+// ── Profit calculator ──────────────────────────────────────────────────────
+function calcProfit() {
+  const price   = parseFloat(document.getElementById('id_base_price').value) || 0;
+  const compare = parseFloat(document.getElementById('id_compare_at_price').value) || 0;
+  const cost    = parseFloat(document.getElementById('id_cost_per_item').value) || 0;
+  const display = document.getElementById('profit-display');
+  const discEl  = document.getElementById('discount-badge');
+  const discPct = document.getElementById('discount-pct');
+
+  // Update price preview
+  document.getElementById('preview-price').textContent = price > 0 ? '$' + price.toFixed(2) : '$0.00';
+  const compareEl = document.getElementById('preview-compare');
+  if (compare > price && price > 0) {
+    compareEl.textContent = '$' + compare.toFixed(2);
+    compareEl.style.display = 'inline';
+    const pct = Math.round((1 - price/compare) * 100);
+    discEl.style.display = 'block';
+    discPct.textContent = pct;
+  } else {
+    compareEl.style.display = 'none';
+    discEl.style.display = 'none';
+  }
+
+  // Profit margin
+  if (cost > 0 && price > 0) {
+    const profit = price - cost;
+    const margin = ((profit / price) * 100).toFixed(1);
+    const cls    = margin >= 50 ? 'profit-good' : margin >= 20 ? 'profit-mid' : 'profit-low';
+    display.innerHTML = `<div class="profit-badge ${cls}">
+      ${margin}% margin · $${profit.toFixed(2)} profit per unit
+    </div>`;
+  } else {
+    display.innerHTML = '<span style="color:#6d7175;font-size:13px">Enter cost to calculate</span>';
+  }
+}
+
+// ── Image preview on upload ───────────────────────────────────────────────
+function previewNewImages(input) {
+  const gallery = document.getElementById('img-gallery');
+  Array.from(input.files).forEach((file, i) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const div = document.createElement('div');
+      div.className = 'img-gallery__item' + (gallery.children.length === 0 ? ' primary' : '');
+      div.innerHTML = `
+        <img src="${e.target.result}" alt="New image">
+        ${gallery.children.length === 0 ? '<span class="badge-primary">Main</span>' : ''}
+        <button type="button" class="remove-btn" onclick="this.parentNode.remove()">×</button>
+      `;
+      div.addEventListener('click', () => setPrimary(div));
+      gallery.appendChild(div);
+      // Update preview card image
+      if (gallery.children.length === 1) {
+        const wrap = document.getElementById('preview-img-wrap');
+        wrap.style.background = '#f0f0f0';
+        wrap.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover">`;
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function setPrimary(el) {
+  document.querySelectorAll('.img-gallery__item').forEach(i => {
+    i.classList.remove('primary');
+    const b = i.querySelector('.badge-primary');
+    if (b) b.remove();
+  });
+  el.classList.add('primary');
+  const badge = document.createElement('span');
+  badge.className = 'badge-primary';
+  badge.textContent = 'Main';
+  el.appendChild(badge);
+}
+
+// ── Drag & drop images ────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+['dragenter','dragover'].forEach(e => dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.add('drag-over'); }));
+['dragleave','drop'].forEach(e => dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.remove('drag-over'); }));
+dropZone.addEventListener('drop', ev => {
+  const dt = ev.dataTransfer;
+  const fakeInput = { files: dt.files };
+  previewNewImages(fakeInput);
+});
+
+// ── Colour pickers ────────────────────────────────────────────────────────
+function syncColor(pickerId, textId, swatchId) {
+  const val = document.getElementById(pickerId).value;
+  document.getElementById(textId).value   = val;
+  document.getElementById(swatchId).style.background = val;
+  updateCardColors();
+}
+function syncHex(textId, pickerId, swatchId) {
+  const val = document.getElementById(textId).value;
+  if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+    document.getElementById(pickerId).value = val;
+    document.getElementById(swatchId).style.background = val;
+    updateCardColors();
+  }
+}
+function updateCardColors() {
+  const bg   = document.getElementById('id_bg_color').value;
+  const icon = document.getElementById('id_icon_color').value;
+  const wrap = document.getElementById('preview-img-wrap');
+  if (!wrap.querySelector('img')) {
+    wrap.style.background = bg;
+    const svg = document.getElementById('preview-icon');
+    if (svg) svg.setAttribute('stroke', icon);
+    const nameImg = document.getElementById('preview-name-img');
+    if (nameImg) nameImg.style.color = icon;
+  }
+}
+
+// ── Tags input ────────────────────────────────────────────────────────────
+(function() {
+  const wrap    = document.getElementById('tags-wrap');
+  const hidden  = document.getElementById('id_tags');
+  const textInput = document.getElementById('tag-input');
+  let tags = hidden.value ? hidden.value.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+  function render() {
+    document.querySelectorAll('#tags-wrap .tag-pill').forEach(el => el.remove());
+    tags.forEach((tag, i) => {
+      const pill = document.createElement('span');
+      pill.className = 'tag-pill';
+      pill.innerHTML = `${tag}<button type="button" onclick="removeTag(${i})">×</button>`;
+      wrap.insertBefore(pill, textInput);
+    });
+    hidden.value = tags.join(',');
+    updateSEOChecks();
+  }
+
+  window.removeTag = function(i) { tags.splice(i, 1); render(); };
+
+  textInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = textInput.value.trim().replace(/,$/, '');
+      if (val && !tags.includes(val)) { tags.push(val); render(); }
+      textInput.value = '';
+    }
+    if (e.key === 'Backspace' && !textInput.value && tags.length) {
+      tags.pop(); render();
+    }
+  });
+
+  render();
+})();
+
+// ── SEO health checks ─────────────────────────────────────────────────────
+function updateSEOChecks() {
+  const checks = {
+    'check-title':    !!document.getElementById('id_meta_title').value,
+    'check-desc':     !!document.getElementById('id_meta_description').value,
+    'check-keywords': !!document.getElementById('id_meta_keywords').value,
+    'check-slug':     !!document.getElementById('id_slug').value,
+    'check-image':    document.querySelectorAll('.img-gallery__item').length > 0,
+  };
+  const labels = {
+    'check-title':    'Meta title set',
+    'check-desc':     'Meta description set',
+    'check-keywords': 'Keywords added',
+    'check-slug':     'SEO-friendly URL',
+    'check-image':    'Product image',
+  };
+  let score = 0;
+  Object.entries(checks).forEach(([id, pass]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = (pass ? '✅' : '⬜') + ' ' + labels[id];
+    el.style.fontSize = '12px';
+    el.style.color = pass ? '#1e8e3e' : '#6d7175';
+    if (pass) score++;
+  });
+  document.getElementById('seo-score-txt').textContent = score + ' / 5';
+  const bar  = document.getElementById('seo-score-bar');
+  const pct  = (score / 5) * 100;
+  bar.style.width = pct + '%';
+  bar.style.background = score >= 4 ? '#1e8e3e' : score >= 2 ? '#c05717' : '#d82c0d';
+}
+
+// ── Status badge ──────────────────────────────────────────────────────────
+function updateStatusBadge(val) {
+  const map = { active: ['#e3f1df','#1e8e3e','Active — visible in store'], draft: ['#fef3e2','#c05717','Draft — hidden from customers'], archived: ['#f1f1f1','#6d7175','Archived'] };
+  const [bg, color, label] = map[val] || map.active;
+  document.getElementById('status-badge-wrap').innerHTML = `<span class="status-indicator" style="background:${bg};color:${color}">${label}</span>`;
+}
+
+// ── Toggle section ────────────────────────────────────────────────────────
+function toggleSection(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  updateSEO();
+  calcProfit();
+  updateStatusBadge(document.getElementById('id_status').value);
+  updateSEOChecks();
+  // Init counters
+  countChars(document.getElementById('id_meta_title'),       'meta-title-counter', 70);
+  countChars(document.getElementById('id_meta_description'), 'meta-desc-counter',  160);
+  countChars(document.getElementById('id_short_description'),'short-counter',      200);
+});
+</script>
+{% endblock %}

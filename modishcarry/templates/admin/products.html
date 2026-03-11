@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Products — Admin{% endblock %}
+{% block content %}
+<div class="page-header"><p class="eyebrow">Admin</p><h1>Products</h1></div>
+<div class="container" style="padding-bottom:60px">
+  <div style="margin-bottom:16px;display:flex;gap:12px">
+    <a href="{% url 'admin_panel:dashboard' %}" class="btn btn--ghost btn--sm">← Dashboard</a>
+    <a href="{% url 'django-admin:products_product_add' %}" class="btn btn--primary btn--sm">+ Add Product</a>
+  </div>
+  <table class="mc-table">
+    <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Badge</th><th>Featured</th><th>Stock</th><th>Active</th></tr></thead>
+    <tbody>
+      {% for p in products %}
+      <tr>
+        <td>
+          <a href="{{ p.get_absolute_url }}" style="font-weight:500;color:var(--obsidian);text-decoration:none">{{ p.name }}</a>
+        </td>
+        <td style="color:var(--taupe)">{{ p.category.name }}</td>
+        <td style="font-family:var(--serif)">${{ p.base_price }}</td>
+        <td>{% if p.badge %}<span class="badge badge--gold">{{ p.badge }}</span>{% else %}<span style="color:var(--mist)">—</span>{% endif %}</td>
+        <td>{% if p.is_featured %}✓{% else %}—{% endif %}</td>
+        <td>
+          {% with total=p.total_stock %}
+            {% if total <= 0 %}<span style="color:var(--error)">Out</span>
+            {% elif total <= 5 %}<span style="color:var(--warn)">Low ({{ total }})</span>
+            {% else %}<span style="color:var(--success)">{{ total }}</span>{% endif %}
+          {% endwith %}
+        </td>
+        <td>{% if p.is_active %}<span style="color:var(--success)">✓</span>{% else %}<span style="color:var(--error)">✗</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

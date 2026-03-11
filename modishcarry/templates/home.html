@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<!-- ── Hero ───────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <p class="hero__eyebrow animate-fade-up">New Collection 2025</p>
+  <h1 class="hero__title animate-fade-up" style="animation-delay:0.1s">
+    Carry Beauty.<br>
+    <em style="font-style:italic;font-weight:300">Carry Less.</em>
+  </h1>
+  <p class="hero__sub animate-fade-up" style="animation-delay:0.2s">
+    Handcrafted luxury bags for the modern wardrobe. Each piece tells a story of artisan craft and understated elegance.
+  </p>
+  <div class="hero__actions animate-fade-up" style="animation-delay:0.3s">
+    <a href="{% url 'products:list' %}" class="btn btn--primary btn--lg">Shop the Collection</a>
+    <a href="#categories" class="btn btn--secondary btn--lg">Explore Categories</a>
+  </div>
+</section>
+
+<!-- ── Category grid ──────────────────────────────────────────────────── -->
+<section class="section" id="categories">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:44px">
+      <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">Shop by Category</p>
+      <h2>Find Your Signature Piece</h2>
+    </div>
+    <div class="cat-grid">
+      {% for cat in categories %}
+      <a href="{% url 'products:category' cat.slug %}" class="cat-card">
+        <div class="cat-card__thumb" style="background:var(--ivory2)">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+        </div>
+        <div class="cat-card__info">
+          <div class="cat-card__name">{{ cat.name }}</div>
+          <div class="cat-card__count">{{ cat.products.count }} pieces</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Featured products ───────────────────────────────────────────────── -->
+<section class="section section--cream">
+  <div class="container">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:44px;flex-wrap:wrap;gap:16px">
+      <div>
+        <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">Curated Selection</p>
+        <h2>Featured Pieces</h2>
+      </div>
+      <a href="{% url 'products:list' %}" class="btn btn--secondary">View All</a>
+    </div>
+    <div class="products-grid">
+      {% for product in featured %}
+        {% include "partials/product_card.html" with product=product %}
+      {% empty %}
+        <p style="color:var(--taupe)">No featured products yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Brand story ────────────────────────────────────────────────────── -->
+<section class="section section--dark">
+  <div class="container" style="display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center">
+    <div>
+      <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:18px">Our Philosophy</p>
+      <h2 style="color:var(--ivory);margin-bottom:24px">Crafted for<br>Generations</h2>
+      <p style="color:var(--mist);line-height:2;margin-bottom:20px">
+        Each Modish Carry piece begins as a single hide of premium leather, selected by hand in the tanneries of Tuscany. Our artisans — many trained over two decades — cut, stitch, and finish every bag with meticulous precision.
+      </p>
+      <p style="color:var(--mist);line-height:2;margin-bottom:36px">
+        We believe luxury is not about logos. It's about the weight of real leather, the smoothness of hand-stitched seams, and the satisfaction of something built to last.
+      </p>
+      <a href="{% url 'products:list' %}" class="btn btn--gold">Discover the Collection</a>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      {% for stat in "abcd" %}
+      <div style="padding:32px;border:1px solid rgba(255,255,255,0.08);text-align:center">
+        {% if forloop.counter == 1 %}
+          <div style="font-family:var(--serif);font-size:48px;font-weight:300;color:var(--gold)">8+</div>
+          <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--mist);margin-top:8px">Years of Craft</div>
+        {% elif forloop.counter == 2 %}
+          <div style="font-family:var(--serif);font-size:48px;font-weight:300;color:var(--gold)">100%</div>
+          <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--mist);margin-top:8px">Full-Grain Leather</div>
+        {% elif forloop.counter == 3 %}
+          <div style="font-family:var(--serif);font-size:48px;font-weight:300;color:var(--gold)">24</div>
+          <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--mist);margin-top:8px">Artisan Steps</div>
+        {% else %}
+          <div style="font-family:var(--serif);font-size:48px;font-weight:300;color:var(--gold)">∞</div>
+          <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--mist);margin-top:8px">Year Guarantee</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── New arrivals ────────────────────────────────────────────────────── -->
+{% if new_arrivals %}
+<section class="section">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:44px">
+      <p style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">Just Arrived</p>
+      <h2>New Arrivals</h2>
+    </div>
+    <div class="products-grid">
+      {% for product in new_arrivals %}
+        {% include "partials/product_card.html" with product=product %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

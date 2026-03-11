@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Users — Admin{% endblock %}
+{% block content %}
+<div class="page-header"><p class="eyebrow">Admin</p><h1>Users</h1></div>
+<div class="container" style="padding-bottom:60px">
+  <a href="{% url 'admin_panel:dashboard' %}" class="btn btn--ghost btn--sm" style="margin-bottom:16px">← Dashboard</a>
+  <p style="font-size:12px;color:var(--taupe);margin-bottom:16px">{{ users.count }} users registered</p>
+  <table class="mc-table">
+    <thead><tr><th>Email</th><th>Name</th><th>Joined</th><th>Orders</th><th>Staff</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td style="font-weight:500">{{ u.email }}</td>
+        <td style="color:var(--taupe)">{{ u.get_full_name }}</td>
+        <td style="color:var(--taupe)">{{ u.date_joined|date:"d M Y" }}</td>
+        <td>{{ u.order_count }}</td>
+        <td>{% if u.is_staff %}<span class="badge badge--dark">Staff</span>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

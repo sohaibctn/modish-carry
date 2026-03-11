@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Addresses — Modish Carry{% endblock %}
+{% block content %}
+<div class="page-header"><p class="eyebrow">Account</p><h1>Saved Addresses</h1></div>
+<div class="container" style="padding-bottom:80px">
+  <div style="margin-bottom:20px"><a href="{% url 'users:address_add' %}" class="btn btn--primary btn--sm">+ Add Address</a></div>
+  {% if addresses %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px">
+      {% for addr in addresses %}
+      <div class="card card--padded" style="position:relative">
+        {% if addr.is_default %}<span class="badge badge--gold" style="position:absolute;top:16px;right:16px">Default</span>{% endif %}
+        <p style="font-size:12px;text-transform:uppercase;letter-spacing:0.1em;color:var(--gold);margin-bottom:8px">{{ addr.label }}</p>
+        <p style="font-weight:500;margin-bottom:6px">{{ addr.full_name }}</p>
+        <p style="font-size:13px;color:var(--taupe);line-height:1.8">
+          {{ addr.line1 }}{% if addr.line2 %}<br>{{ addr.line2 }}{% endif %}<br>
+          {{ addr.city }}, {{ addr.postcode }}<br>{{ addr.get_country_display }}
+        </p>
+        <div style="margin-top:16px">
+          <a href="{% url 'users:address_delete' addr.pk %}" class="btn btn--ghost btn--sm" onclick="return confirm('Delete this address?')">Remove</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p style="color:var(--taupe)">No addresses saved yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

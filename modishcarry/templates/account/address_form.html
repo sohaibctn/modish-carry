@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Add Address — Modish Carry{% endblock %}
+{% block content %}
+<div class="container-sm" style="padding:48px 32px 80px">
+  <h1 style="font-family:var(--serif);font-size:32px;font-weight:400;margin-bottom:32px">Add Address</h1>
+  <form method="post" style="display:flex;flex-direction:column;gap:16px">
+    {% csrf_token %}
+    <div class="mc-form-grid">
+      <div class="mc-field">
+        <label class="mc-label">Label</label>
+        <input class="mc-input" name="label" value="Home" placeholder="Home / Work / etc.">
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Full Name</label>
+        <input class="mc-input" name="full_name" required>
+      </div>
+      <div class="mc-field mc-form-full">
+        <label class="mc-label">Address Line 1</label>
+        <input class="mc-input" name="line1" required>
+      </div>
+      <div class="mc-field mc-form-full">
+        <label class="mc-label">Address Line 2</label>
+        <input class="mc-input" name="line2">
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">City</label>
+        <input class="mc-input" name="city" required>
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">State / County</label>
+        <input class="mc-input" name="state">
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Postcode</label>
+        <input class="mc-input" name="postcode" required>
+      </div>
+      <div class="mc-field">
+        <label class="mc-label">Country</label>
+        <select class="mc-select" name="country">
+          {% for code, name in countries %}
+            <option value="{{ code }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <input type="checkbox" name="is_default" id="is_default" style="accent-color:var(--gold)">
+      <label for="is_default" style="font-size:13px;color:var(--taupe)">Set as default address</label>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px">
+      <button type="submit" class="btn btn--primary">Save Address</button>
+      <a href="{% url 'users:addresses' %}" class="btn btn--ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

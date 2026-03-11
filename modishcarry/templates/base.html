@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Modish Carry — Luxury Bags{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Luxury leather bags and accessories. Handcrafted for the modern wardrobe.{% endblock %}">
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ── Navbar ──────────────────────────────────────────────────────────── -->
+<nav class="navbar" id="navbar">
+  <div class="navbar__announcement">
+    Complimentary shipping on orders over $300 &nbsp;·&nbsp; Use code <strong>MC10</strong> for 10% off
+  </div>
+  <div class="navbar__inner">
+    <a href="/" class="navbar__logo">
+      <span class="navbar__logo-main">MODISH CARRY</span>
+      <span class="navbar__logo-sub">Luxury Accessories</span>
+    </a>
+
+    <nav class="navbar__nav">
+      <a href="{% url 'products:list' %}">Shop All</a>
+      {% for cat in nav_categories %}
+        <a href="{% url 'products:category' cat.slug %}">{{ cat.name }}</a>
+      {% endfor %}
+      <a href="/about/">About</a>
+    </nav>
+
+    <div class="navbar__actions">
+      <a href="{% url 'search:results' %}" class="navbar__btn" title="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </a>
+
+      {% if user.is_authenticated %}
+        <a href="{% url 'users:dashboard' %}" class="navbar__btn" title="Account">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </a>
+        <a href="{% url 'wishlist:list' %}" class="navbar__btn" title="Wishlist">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          {% if wishlist_count > 0 %}
+            <span class="navbar__badge">{{ wishlist_count }}</span>
+          {% endif %}
+        </a>
+      {% else %}
+        <a href="{% url 'auth:login' %}" class="navbar__btn" title="Sign in">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </a>
+      {% endif %}
+
+      <a href="{% url 'orders:cart' %}" class="navbar__btn" title="Cart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        {% if cart_count > 0 %}
+          <span class="navbar__badge">{{ cart_count }}</span>
+        {% endif %}
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Messages ────────────────────────────────────────────────────────── -->
+{% if messages %}
+<div style="position:fixed;top:100px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px;max-width:380px;">
+  {% for message in messages %}
+    <div class="alert alert--{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}" style="box-shadow:var(--shadow-lg);">
+      {{ message }}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── Page content ────────────────────────────────────────────────────── -->
+<main class="page-content">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ── Footer ─────────────────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div style="font-family:var(--serif);font-size:22px;font-weight:500;letter-spacing:0.1em;">MODISH CARRY</div>
+      <p>Luxury leather goods for the modern wardrobe. Handcrafted with intention, designed for longevity.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Shop</h4>
+      {% for cat in nav_categories %}
+        <a href="{% url 'products:category' cat.slug %}">{{ cat.name }}</a>
+      {% endfor %}
+      <a href="{% url 'products:list' %}">All Products</a>
+    </div>
+    <div class="footer-col">
+      <h4>Account</h4>
+      {% if user.is_authenticated %}
+        <a href="{% url 'users:dashboard' %}">My Account</a>
+        <a href="{% url 'orders:list' %}">Orders</a>
+        <a href="{% url 'wishlist:list' %}">Wishlist</a>
+        <a href="{% url 'auth:logout' %}">Sign Out</a>
+      {% else %}
+        <a href="{% url 'auth:login' %}">Sign In</a>
+        <a href="{% url 'auth:register' %}">Create Account</a>
+      {% endif %}
+    </div>
+    <div class="footer-col">
+      <h4>Help</h4>
+      <a href="#">Shipping & Returns</a>
+      <a href="#">Care Guide</a>
+      <a href="#">Size Guide</a>
+      <a href="#">Contact Us</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 Modish Carry. All rights reserved.</p>
+    <p>Privacy Policy · Terms of Service</p>
+  </div>
+</footer>
+
+{% load static %}
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
